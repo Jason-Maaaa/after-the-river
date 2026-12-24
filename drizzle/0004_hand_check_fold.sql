@@ -1,0 +1,1 @@
+ALTER TABLE `poker_presence` ADD `auto_hand` integer DEFAULT 0 NOT NULL;

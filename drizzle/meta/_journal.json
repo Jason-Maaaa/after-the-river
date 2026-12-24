@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1794984756104,
+      "tag": "0000_cuddly_angel",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1794987776719,
+      "tag": "0001_square_maelstrom",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798098531907,
+      "tag": "0002_player_accounts_public_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798099514986,
+      "tag": "0003_turn_presence_and_style_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798099889192,
+      "tag": "0004_hand_check_fold",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798100562855,
+      "tag": "0005_temporary_seat_leave",
+      "breakpoints": true
+    }
+  ]
+}

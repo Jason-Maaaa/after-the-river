@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#0e1614">
+ <meta name="description" content="河牌之后，2–6 人无限注德州扑克练习室。和朋友或 AI 同桌，使用虚拟筹码，随时复盘。">
+ <title>河牌之后 · 多人练习室</title>
+ <link rel="icon" href="/favicon.svg">
+ <link rel="stylesheet" href="./style.css">
+ <link rel="stylesheet" href="./players.css">
+</head>
+<body>
+<header>
+ <div class="wrap masthead">
+  <a class="logo" aria-label="河牌之后" href="./"><img src="/favicon.svg" alt="" width="37" height="37"><span>河牌之后<small>AFTER THE RIVER</small></span></a>
+  <div class="head-right">
+   <button id="languageToggle" class="quiet" type="button" aria-label="Switch to English">EN</button>
+   <button id="chatBtn" class="quiet" hidden aria-label="公共聊天"><svg class="icon" aria-hidden="true"><use href="icons.svg#chat"/></svg><span>公共聊天</span><b id="unread" hidden></b></button>
+   <button id="myProfile" class="quiet" hidden></button>
+   <span id="virtual" class="private"><svg class="icon" aria-hidden="true"><use href="icons.svg#chip"/></svg>仅限虚拟筹码</span>
+   <button class="quiet" id="helpBtn"><svg class="icon" aria-hidden="true"><use href="icons.svg#book"/></svg>规则与说明</button>
+  </div>
+ </div>
+</header>
+<main class="wrap">
+ <section id="lobby" aria-label="牌桌大厅"><div class="loading">正在读取牌桌…</div></section>
+ <section id="game" aria-label="当前牌桌" hidden>
+  <div class="table-bar">
+   <button id="reset" class="quiet"><svg class="icon" aria-hidden="true"><use href="icons.svg#exit"/></svg>返回大厅</button>
+   <div id="roomBar" class="room-bar"></div>
+   <span id="handNo"></span><span id="blindDisplay"></span>
+   <button id="endRoom" class="quiet end-room" hidden>结束牌桌</button>
+  </div>
+  <section id="tournament" class="tournament" hidden></section>
+  <div class="table-tools">
+   <button id="invite" class="quiet">复制邀请链接</button>
+   <button id="ledgerBtn" class="quiet">本桌战绩</button>
+   <button id="standBtn" class="quiet" hidden>起身</button>
+   <button id="blindBtn" class="quiet" hidden>调整盲注</button>
+   <span id="nextBlind" hidden></span>
+  </div>
+  <div id="awayNote" hidden role="status"></div>
+  <div id="workspace">
+  <section class="table-wrap" aria-label="牌桌">
+   <div class="opponents" id="opponent"></div>
+   <div class="felt">
+    <div class="pot"><span id="street"></span><span>底池</span><svg class="icon" aria-hidden="true"><use href="icons.svg#chip"/></svg><strong id="pot">0</strong></div>
+    <div class="board" id="board" aria-label="公共牌"></div>
+    <div class="result" id="result" role="status"></div>
+   </div>
+   <div class="hero seat" id="hero"></div>
+  </section>
+  <div id="chatSlot" hidden>
+   <section id="chatPanel" aria-label="公共聊天">
+    <div class="chat-head"><h2><svg class="icon" aria-hidden="true"><use href="icons.svg#chat"/></svg>公共聊天</h2><button class="quiet" id="muteChat" aria-pressed="false">免打扰</button><button class="quiet" id="resizeChat">放大</button><button class="quiet" id="hideChat">收起</button></div>
+    <small>全站同一个频道 · 最近 100 条</small>
+    <button id="chatTurn" hidden></button>
+    <div id="messages" role="log" aria-live="polite" tabindex="0" aria-label="聊天消息"></div>
+    <div id="chatNote" role="status"></div>
+    <small class="public-hint">所有已注册玩家可见，请勿发送房间码、底牌或联系方式。</small>
+    <form id="chatForm"><input aria-label="聊天内容" id="messageInput" placeholder="发到公共聊天" autocomplete="off" required><button class="primary" id="sendChat">发送</button></form>
+   </section>
+  </div>
+  </div>
+  <label class="pre-action" id="autoLine" hidden>
+   <input type="checkbox" id="autoCheckFold"><span>自动过牌，需跟注时弃牌</span><small>仅本手</small>
+  </label>
+  <div id="timePanel" hidden>
+   <div class="turn-line"><b id="timePlayer"></b><span id="countdown" role="timer"></span>
+    <button id="addTime" class="quiet" hidden>加时 30 秒 · 10 码</button></div>
+   <div class="time-track"><div id="timeBar"></div></div>
+  </div>
+  <div class="action-panel" id="actions"></div>
+  <div class="under-table">
+   <div id="tableNote"></div>
+   <label id="roomModelSettings" class="room-model" hidden>AI 对手模型（全桌）<select id="roomModel"></select></label>
+  </div>
+  <section class="history-section">
+   <div class="section-heading">
+    <h2><svg class="icon" aria-hidden="true"><use href="icons.svg#time"/></svg>牌局复盘</h2>
+    <span>保留最近 100 手</span>
+    <button class="quiet" id="export"><svg class="icon" aria-hidden="true"><use href="icons.svg#download"/></svg>导出记录</button>
+   </div>
+   <div class="replay-filters" id="filters">
+    <select id="historyFilter" aria-label="筛选手牌">
+     <option value="all">全部手牌</option><option value="win">净赢</option><option value="loss">净输</option>
+     <option value="showdown">摊牌</option><option value="star">我的收藏</option>
+    </select>
+    <select id="historySort" aria-label="手牌排序"><option value="latest">最新在前</option><option value="big">底池从大到小</option></select>
+   </div>
+   <div id="history"></div>
+  </section>
+ </section>
+ <div class="notice" id="notice" role="status"></div>
+</main>
+<dialog id="chatDialog" aria-label="公共聊天"></dialog>
+<dialog id="account" aria-label="个人中心">
+ <div class="dialog-head"><h2>个人中心</h2><form method="dialog"><button class="quiet">关闭</button></form></div>
+ <div class="profile-inner">
+  <div class="identity"><span class="avatar"></span><div><h3 id="displayName"></h3><small id="memberSince"></small></div><button class="quiet" id="editProfile">修改昵称</button></div>
+  <form id="renameForm" hidden><label>新昵称<input id="newName" required autocomplete="nickname"></label><button class="primary">保存</button>
+   <small>新桌立即使用新昵称，已有牌桌从下一手起更新。历史复盘和聊天保留原名。</small></form>
+  <p role="status" id="accountNote"></p>
+  <button id="reportBtn"><svg class="icon" aria-hidden="true"><use href="icons.svg#stats"/></svg><span><b>AI 牌风报告</b><small>你的牌手类型、打法特点与训练建议</small></span></button>
+  <div class="account-tabs" role="group" aria-label="战绩分类">
+   <button data-tab="practice">普通练习</button><button data-tab="tournament">锦标赛</button><button data-tab="stars">我的收藏</button>
+  </div>
+  <div id="accountBody"></div>
+  <div class="account-bottom"><small>战绩、收藏和笔记仅本人可见</small><a href="/signout-with-chatgpt?return_to=%2Fpoker%2F" target="_top" data-logout>退出登录</a></div>
+ </div>
+</dialog>
+<dialog id="standDialog" aria-labelledby="standTitle">
+ <div class="dialog-head"><h2 id="standTitle">暂时离开牌桌？</h2></div>
+ <div class="profile-inner">
+  <p id="standHelp"></p>
+  <div class="confirm-actions"><button class="quiet" id="cancelStand" autofocus>取消</button><button class="primary" id="confirmStand">确认起身</button></div>
+ </div>
+</dialog>
+<dialog id="blindDialog" aria-label="调整盲注">
+ <div class="dialog-head"><h2>调整盲注</h2><form method="dialog"><button class="quiet">取消</button></form></div>
+ <form id="blindForm">
+  <label id="levelLabel">锦标赛级别<select id="levelChoice"></select></label>
+  <div id="blindFields" class="blind-inputs"><label>小盲<input id="roomSmall" type="number" inputmode="numeric" min="1" max="999999" required></label>
+   <label>大盲<input id="roomBig" type="number" inputmode="numeric" min="2" max="1000000" required></label></div>
+  <p id="blindNote"></p><p id="blindError" role="alert"></p>
+  <button class="primary">确认调整</button>
+ </form>
+</dialog>
+<dialog id="styleReport" aria-labelledby="reportTitle">
+ <div class="dialog-head"><h2 id="reportTitle">AI 牌风报告</h2><form method="dialog"><button class="quiet">关闭</button></form></div>
+ <div class="profile-inner">
+  <div class="report-config">
+   <label>玩法<select id="reportMode"><option value="practice">普通练习</option><option value="tournament">锦标赛</option></select></label>
+   <label>对手<select id="reportGroup"><option value="all">全部对局</option><option value="solo">单人对 AI</option><option value="friends">有真人对手</option><option value="dot">单人含聊天 dot</option></select></label>
+  </div>
+  <section id="reportIntro" aria-label="牌风概述" hidden></section>
+  <p id="reportStatus" role="status"></p>
+  <div id="reportBody"></div>
+  <p class="report-help">最多分析最近 100 手已结算记录。点击生成将匿名汇总数据发送给 DeepSeek，按 API 用量计费，失败最多自动重试 3 次。相同数据复用已保存的报告。</p>
+  <button id="makeReport" class="primary">生成牌风报告</button>
+ </div>
+</dialog>
+<dialog id="ledger" aria-label="本桌战绩">
+ <div class="dialog-head"><h2>本桌战绩</h2><form method="dialog"><button class="quiet">关闭</button></form></div>
+ <div id="ledgerBody"></div>
+</dialog>
+<dialog id="closeDialog" aria-labelledby="closeTitle" aria-describedby="closeDescription closeWarning">
+ <h2 id="closeTitle">确认结束牌桌？</h2>
+ <p id="closeDescription">房间 <b id="closeCode"></b> 将转为只读，所有玩家都无法继续。已完成的手牌和补码次数会保留，可在大厅的「只读归档」查看或导出。</p>
+ <p id="closeWarning" hidden></p>
+ <div class="confirm-actions">
+  <button class="quiet" id="cancelEnd" autofocus>取消</button>
+  <button id="confirmEnd">确认结束</button>
+ </div>
+</dialog>
+<dialog id="help" aria-labelledby="helpTitle">
+ <div class="dialog-head"><h2 id="helpTitle">规则与说明</h2><form method="dialog"><button class="quiet close" aria-label="关闭说明"><svg class="icon" aria-hidden="true"><use href="icons.svg#close"/></svg></button></form></div>
+ <div class="help-content">
+  <h3>账号与隐私</h3>
+  <p>使用 ChatGPT 登录，首次设置昵称后进入大厅。用原账号登录可继续原牌局。昵称可重复，座位号用于区分同名玩家。改名不改历史，已有牌桌从下一手发牌时更新。个人战绩仅本人可见。</p>
+  <p>同桌玩家可以看本桌账本。公共聊天在所有牌桌和大厅共享，所有已注册玩家可见，保留最近 100 条。你可以撤回自己的消息，但已读的内容无法收回。免打扰仅关闭当前页面的未读提醒。请勿发送房间码、底牌或联系方式。聊天不发送给 AI，也不进入复盘或导出。手牌收藏保存收藏时你可见的复盘，可在个人中心添加私人笔记或取消收藏。</p>
+  <h3>开桌与补码</h3>
+  <p>2–6 人同桌，每人默认 2,000 码，开桌时可输入一个大盲至 1,000,000 的整数。所有筹码均为虚拟积分，没有现金价值，不可充值或提现。</p>
+  <p>普通练习可自填整数盲注，小盲小于大盲，大盲不超过初始码量。默认 5/10。房主可以调盲，已发牌时从下一手起生效。每手结束后，无论还剩多少码，都可以手动补码。每次加一份本桌初始码量，按座位累计次数，首次带入不计。真人各自补码，房主也可以给 AI 和聊天 dot 补码。补码不影响上一手的输赢。至少两席有筹码才能继续，零码座位补码后从下一手重新入局。</p>
+  <p>锦标赛默认从 5/10 起，可选起始级别。每 5 分钟升盲，房主可调级并重新计时，下一手生效。断线不暂停计时，筹码归零即淘汰，不能补码。最后一人获胜。</p>
+  <h3>起身与回座</h3>
+  <p>起身后保留座位，可以继续旁观和聊天。若本手仍需行动，能过牌就自动过牌，否则弃牌。已全下的手牌正常结算。普通练习在后续发牌时跳过暂离者，不扣盲注。锦标赛仍按规则扣盲。刷新不会自动回座，点「回座」后恢复，已跳过或弃牌的手不能补进。</p>
+  <h3>行动、加时与离线</h3>
+  <p>真人每次行动有 30 秒。勾选预操作后，本手每次轮到你，能过牌便自动过牌，需要跟注则弃牌。可在行动前取消，下一手默认关闭。轮到自己时可用 10 码加时 30 秒，使用后至少留 1 码。加时费直接从本人余码扣除，单独列账，不进底池，也不计入牌局净赢。已经使用的加时卡不随未完成手牌退回。</p>
+  <p>连续 15 秒没有牌桌在线信号视为离线，切到后台也可能触发。离线或倒计时结束时，服务器在下一次同步中自动过牌，需跟注则弃牌，不替玩家下注。已全下的牌继续正常结算。普通桌跳过离线座位，回桌从下一手恢复。锦标赛照常扣盲并自动处理离线行动。全部离开时，待有人回桌同步处理。</p>
+  <p>牌风报告仅在本人点击生成后调用模型。只发送已结算手牌的汇总数字，不含底牌、昵称、房间码、聊天及笔记。自动行动的手牌不用于牌风判断。各分类只保留最近一次报告。</p>
+  <h3>牌序与结算</h3>
+  <p>按钮轮换。多人翻前由大盲下家先行动，翻后从按钮左侧开始。单挑时按钮兼小盲，翻前先行动，翻后后行动。</p>
+  <p>加注金额为本轮下注总额。最小完整加注按上次完整增量计算，短码全下按规则判断是否重开加注。边池独立结算，弃牌投入留在底池中，未获跟注的超额筹码退回。平分时从按钮左侧依次分配零头。</p>
+  <a href="https://www.pokertda.com/view-poker-tda-rules/" target="_blank" rel="noreferrer">查看 Poker TDA 规则</a>
+  <h3>单人对 AI 训练</h3>
+  <p>只有一名真人与 AI 同桌时，真人弃牌会立即结束本手。所有仍在局内的 AI（含全下者）按已发出的牌比较。翻前先比对子，再从大到小比较两张牌的点数。翻牌后用底牌和公共牌组成最强五张。牌力最大的 AI 收走整个底池，包含常规边池中它无权赢取的部分。并列则平分。你保留未投入的筹码。</p>
+  <h3>离开与结束牌桌</h3>
+  <p>「返回大厅」保留牌局。只有房主可以在「最近牌桌」点「结束」，或在桌内点「结束牌桌」。确认后不能恢复，所有玩家仍能在「只读归档」查看已完成的牌局。未打完的一手作废，退回各自本手投入的虚拟筹码，不计输赢，也不公开底牌。</p>
+  <h3>邀请与续局</h3>
+  <p>朋友用自己的 ChatGPT 账号登录，输入房间码或打开邀请链接，确认后入座。房间码不改变站点访问权限。真人坐满后由房主发牌。断线保留座位。普通桌房主离线时，已有的非付费对局可由第一位在线真人继续发牌。牌局约每 2 秒同步。</p>
+  <p>每位房主可继续最近 5 张未结束的牌桌，正在进行的牌局优先保留。其余按更新时间、房间码排序，旧桌只读归档。已有 5 桌正在行牌时，须先打完一手或结束一桌再新建。每桌在云端最多保留最近 100 手，记录过长时会减少。导出只包含你可见的信息。</p>
+  <h3>AI 与隐私</h3>
+  <p>牌堆、底牌、行动校验和结算都在服务器。AI 只收到自己的底牌及公开信息。房主在每手结束后能看 AI 的底牌，包括已弃牌的 AI。其他真人和聊天 dot 未公开的底牌仍然隐藏。聊天 dot 需要在聊天中提醒才会行动。</p>
+  <p>全桌 AI 共用模型，房主可在两手之间切换。规则 AI 使用简化策略。DeepSeek 通过服务端调用，按 API 用量计费，房主需要保持页面打开。超时、限流、服务器异常或无效回复最多自动重试 3 次（含首次共 4 次），重试可能额外计费。密钥失效、参数错误或上下文过长会直接暂停。重试耗尽后房主可手动重试或切换为规则 AI。系统不会自动切换，旧版降级记录会保留。</p>
+  <p>模型收到本手已记录的全部公开行动。旧版缺失的行动会标记为不完整。复盘和导出中的 AI 行动说明来自策略标签摘要，仅供练习参考。</p>
+ </div>
+</dialog>
+<dialog id="review" aria-labelledby="reviewTitle">
+ <div class="dialog-head"><h2 id="reviewTitle">牌局复盘</h2><button id="closeReview" class="quiet close" aria-label="关闭复盘"><svg class="icon" aria-hidden="true"><use href="icons.svg#close"/></svg></button></div>
+ <div id="stageControls"></div>
+ <div id="reviewContent"></div>
+ <div id="bookmarkBox"></div>
+</dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

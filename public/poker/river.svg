@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 290" fill="none">
+ <defs>
+  <radialGradient id="sky" cx="49%" cy="53%" r="54%"><stop stop-color="#99845a"/><stop offset=".42" stop-color="#3e6459"/><stop offset="1" stop-color="#122522"/></radialGradient>
+  <linearGradient id="paper" x2=".7" y2="1"><stop stop-color="#fff9e9"/><stop offset="1" stop-color="#cebd96"/></linearGradient>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe4a6"/><stop offset="1" stop-color="#cb8742"/></linearGradient>
+  <linearGradient id="glint"><stop stop-color="#071712" stop-opacity=".54"/><stop offset=".35" stop-color="#fff" stop-opacity=".12"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#071712" stop-opacity=".62"/></linearGradient>
+  <pattern id="ripple" width="9" height="5" patternUnits="userSpaceOnUse"><path d="M0 1h9" stroke="#122522" stroke-width="1" opacity=".22"/></pattern>
+  <pattern id="hatch" width="6" height="7" patternUnits="userSpaceOnUse"><path d="M0 7 6 0" stroke="#e8c27c" stroke-width=".8" opacity=".14"/></pattern>
+  <pattern id="gear" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h10v10H0Z" stroke="#c4a475" stroke-width="1.3"/></pattern>
+  <g id="tree" fill="currentColor"><path d="M0 0-4 14-2 13-8 24-4 22-11 35-6 32-14 46-9 44-17 59-10 56-21 71-12 67-24 82-12 78-27 94-2 87-2 105H2V86L25 93 13 79 22 82 14 68 20 70 10 54 17 59 8 42 14 46 6 31 10 35 4 21 8 23 2 12 4 14Z"/></g>
+  <g id="woods"><use href="#tree" transform="translate(0 29) scale(.7)"/><use href="#tree" x="18"/><use href="#tree" transform="translate(41 47) scale(.7)"/><use href="#tree" transform="translate(60 22) scale(.8)"/><use href="#tree" transform="translate(86 36) scale(.7)"/><use href="#tree" transform="translate(104 15) scale(.9)"/></g>
+  <pattern id="forest" width="57" height="57" patternUnits="userSpaceOnUse"><use href="#woods" transform="scale(.48)" color="#112e27"/></pattern>
+  <g id="mountain">
+   <path d="m0 181 84-63 18 6 23-16 60-58 24 23 12-2 30 30 12-3 59 35 13-4 85 52Z" fill="currentColor"/>
+   <path d="m185 50-60 58-23 16-18-6-84 63h164l-20-14 29-18-9-5 26-26-13-2 13-36Z" fill="url(#hatch)"/>
+   <path d="m98 127 27-19 60-58-23 34 6-2-24 24 8-15-22 21-14 4-27 22Zm87-77 24 23 12-2 30 30-33-23-7 4-11-13 7 17Z" fill="#debc80" opacity=".5"/>
+   <path d="m171 85-19 34-30 21m72-60-9 36 8-4-18 23m61-44 12 13 11 1 25 16" stroke="#ddc293" opacity=".37"/>
+  </g>
+  <path id="heart" d="M0 17C-4 11-16 3-16-6A9 9 0 0 1 0-11 9 9 0 0 1 16-6C16 3 4 11 0 17Z"/>
+  <path id="spade" d="M0-19C-6-11-16-7-16 2c0 9 10 12 14 6-1 5-2 6-5 9H7c-3-3-4-5-5-9 4 6 14 3 14-6 0-9-10-13-16-21Z"/>
+  <g id="base">
+   <rect width="147" height="210" x="-73.5" y="-105" rx="10" fill="url(#paper)" stroke="#fff2d3" stroke-width="1.5"/>
+   <rect width="135" height="198" x="-67.5" y="-99" rx="6" stroke="#a58241" stroke-width=".7"/>
+   <path d="M-37-94H37M0-97l4 3-4 3-4-3Zm-37 191H37M0 91l4 3-4 3-4-3Z" stroke="#a58241" stroke-width=".7"/>
+  </g>
+  <path id="ace" d="M-63-70h3l8-22h2l8 22h3v2h-11v-2h3l-2-6h-8l-2 6h3v2h-7Zm7-8h6l-3-9Z" fill-rule="evenodd"/>
+  <g id="a1" fill="#b04332"><use href="#ace"/><use href="#heart" transform="translate(-51 -55) scale(.53)"/></g>
+  <g id="a2" fill="#132c26"><use href="#ace"/><use href="#spade" transform="translate(-51 -55) scale(.53)"/></g>
+  <g id="coin">
+   <ellipse rx="48" ry="15.5" cy="5" fill="#0a1715"/>
+   <path d="M-48 0H48V6C48 26-48 26-48 6Z" fill="currentColor"/>
+   <path d="M-45 4v6l7 5V8Zm19 7v7l12 2v-7Zm33 3v7l12-1v-7Zm27-4v6l8-3V6Z" fill="#f8ddaa"/>
+   <path d="M-48 0H48V6C48 26-48 26-48 6Z" fill="url(#glint)"/>
+   <ellipse rx="48" ry="15.5" fill="currentColor" stroke="#0e1d17"/>
+   <ellipse rx="43" ry="13.7" stroke="#fce4b5" stroke-dasharray="10 13.5" pathLength="235" stroke-width="8" transform="scale(1 .94)"/>
+   <ellipse rx="35" ry="11.5" fill="currentColor" stroke="#e6bf7e" stroke-width="1.3"/>
+   <ellipse rx="30" ry="9.5" fill="#122923" stroke="#e6bf7e" stroke-width=".8"/>
+   <use href="#spade" transform="scale(.86 .39)" fill="#ecc781"/>
+  </g>
+  <g id="four"><use href="#coin" y="21"/><use href="#coin" y="14"/><use href="#coin" y="7"/><use href="#coin"/></g>
+  <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="4" dy="8" stdDeviation="7" flood-color="#041310" flood-opacity=".6"/></filter>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h1000v290H0z"/>
+ <g stroke="#fde6ae" stroke-width=".9" opacity=".18">
+  <circle cx="435" cy="132" r="94"/><circle cx="435" cy="132" r="100"/><circle cx="435" cy="132" r="127"/>
+  <path d="M223 101h129m-77-6h108m151-20h90M504 79h79M254 63h65M522 57h123"/>
+ </g>
+ <circle cx="435" cy="132" r="70" fill="url(#sun)"/>
+ <circle cx="435" cy="132" r="70" fill="url(#ripple)"/>
+ <use href="#mountain" color="#556f60" transform="translate(309 52) scale(.76 .74)"/>
+ <use href="#mountain" color="#31584c" transform="translate(409 42) scale(.87 .75)"/>
+ <use href="#mountain" color="#24483e" transform="translate(87 28) scale(1.12 .95)"/>
+ <path d="M0 167q158-74 268-41l91 36 95 12 89-21 175-67 282 49v155H0" fill="#16382f"/>
+ <path d="M0 163q158-64 268-33l91 34 95 12 89-21 175-67 282 49v33H0" fill="url(#forest)"/>
+ <path d="M410 175q125-3 158 16t158 22l-78 77H250l139-78-69-16Z" fill="#315949"/>
+ <path d="M388 176q107-12 103 3t-106 21q-82 7-4 13 169 6 144 40-8 12-52 37H309q167-41 136-52-8-7-122-16-127-16 43-28t22-18Z" fill="#ccaa70"/>
+ <path d="M411 176q179-5-54 22t70 25q126 20-19 58M411 179h52m-11 7h30M301 207h94m-7 5h-84m37 57h99" stroke="#fff2be" stroke-width="2" opacity=".65"/>
+ <path fill="#0d211d" d="m0 149 130-12 210 46-93 13 104 51-88 43H0ZM1000 91 782 189l-206 14-84 23 76 39-59 25h491Z"/>
+ <use href="#woods" transform="translate(136 70) scale(1.2)" color="#0d211d"/>
+ <use href="#woods" transform="translate(228 127) scale(.68)" color="#102e27"/>
+ <use href="#woods" transform="translate(520 144) scale(.66)" color="#0d211d"/>
+ <use href="#woods" transform="translate(810 41) scale(1.65)" color="#0d211d"/>
+ <use href="#woods" transform="translate(948 5) scale(1.6)" color="#0d211d"/>
+ <path d="m343 61 7-1 6 4 5-8 7-2m-60 25 7-1 6 4 4-6 6-1m147-31 6 1 4 4 5-7 7-1" stroke="#c8b480" stroke-width="1.75"/>
+ <g transform="translate(647 159) rotate(-17)" filter="url(#shadow)">
+  <use href="#base"/><use href="#a1"/><use href="#a1" transform="rotate(180)"/><use href="#heart" transform="scale(2.45)" fill="#b04332"/>
+ </g>
+ <g transform="translate(758 143) rotate(12)" filter="url(#shadow)">
+  <use href="#base"/><use href="#a2"/><use href="#a2" transform="rotate(180)"/>
+  <use href="#spade" transform="scale(2.94)" fill="#112d26"/><use href="#spade" transform="scale(2.72)" fill="url(#gear)" stroke="#dcb262" stroke-width=".48"/>
+  <path d="M-35 4q15-29 35-44Q24-17 35 2L21-7 6 1-3-12-16-1-22-6Z" fill="#1b3930"/>
+  <circle cy="-19" r="9" fill="#e4ba6e"/>
+  <path d="m-38 9 16-16 5 4 10-11L6 0 18-9 36 7M-11 5Q34 1-1 10T6 31" stroke="#f4d190" stroke-width="1.8"/>
+  <path d="M-1 10Q-23 19 2 30L16 23Q-15 19-1 10Z" fill="#f4d190"/>
+ </g>
+ <g filter="url(#shadow)">
+  <g color="#1b5146" transform="translate(869 162)"><use href="#four" y="56"/><use href="#four" y="28"/><use href="#four"/></g>
+  <use href="#four" color="#be8036" x="802" y="225"/>
+  <g color="#1b5146" transform="translate(564 208)"><use href="#four" y="28"/><use href="#four"/></g>
+  <use href="#coin" color="#ae6931" x="639" y="249"/>
+  <use href="#coin" color="#257064" x="891" y="249"/>
+ </g>
+</svg>

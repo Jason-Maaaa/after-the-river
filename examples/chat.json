@@ -1,0 +1,8 @@
+{
+  "revision": "3-1",
+  "messages": [
+    {"id": 1, "nickname": "薄荷船长", "body": "这局结束后再来一手？", "sentAt": 1700000000000, "mine": 1},
+    {"id": 2, "nickname": "CloudFox", "body": "Sure, one more hand!", "sentAt": 1700000006000, "mine": 0},
+    {"id": 3, "nickname": "薄荷船长", "body": "", "sentAt": 1700000012000, "mine": 1}
+  ]
+}
