@@ -1,14 +1,50 @@
-# After the River · 河牌之后
+<p align="center">
+  <img src="docs/images/cover.jpg" width="100%" alt="After the River · 河牌之后">
+</p>
 
-[简体中文](README.md) · **English**
+<p align="center">
+  <strong>Play a hand with friends or bots. Revisit the decision that gave you pause.</strong><br>
+  No-limit Hold’em for 2–6 players · Virtual chips · Street-by-street replay · No key needed for local play
+</p>
 
-Practice no-limit Texas Hold’em with virtual chips at a table for two to six players. Play against bots with different styles or invite friends. After a hand, step through each street, bookmark a decision and add a private note.
+<p align="center">
+  <a href="README.md">简体中文</a> · <b>English</b>
+  &nbsp; │ &nbsp;
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#at-the-table">At the table</a> ·
+  <a href="#model-setup">Model setup</a> ·
+  <a href="#self-hosting">Self-hosting</a>
+</p>
 
-**Try a hand without a model key.** Start the app, switch to **EN** in the header, sign in and choose a nickname. Pick **Heads-up vs AI**, keep **Local rules bot** selected, then create a table and deal. **EN / 中文** remembers your preference on this device.
+## Would you call 70 on the river?
 
-## Run locally
+You’re on the button with **A♠ Q♠**. You flop top pair and both players check the turn. The **2♥** lands on the river. Your opponent bets 70 into a pot of 140. Action is on you.
 
-Use Node.js 22.13 or later, npm and Git. Run these commands in a macOS or Linux shell, or Git Bash on Windows.
+<p align="center">
+  <img src="docs/images/table-en.jpg" width="680" alt="Illustrative hand. You hold A♠ Q♠ on Q♦ 8♠ 3♣ 5♠ 2♥. The pot is 210 after your opponent’s bet.">
+</p>
+
+<details>
+<summary><strong>Reveal the other hand and see what happens if you call</strong></summary>
+
+Your opponent turns over **K♠ J♠**. The spade draw missed. Your pair of queens wins the **280-chip pot**. You put in 140, for a **net gain of 140**.
+
+| Street | Action | Pot |
+| :--- | :--- | ---: |
+| Preflop | Blinds are 5/10. You raise to 30. The big blind calls. | 60 |
+| Flop · Q♦ 8♠ 3♣ | Your opponent checks, you bet 40, and they call. | 140 |
+| Turn · 5♠ | Both players check. | 140 |
+| River · 2♥ | Your opponent bets 70. You call. | 280 |
+
+**A question for your notes** — If you covered those cards again, which hands could have taken the same line? Which ones can you rule out because you hold the A♠ and Q♠?
+
+This hand was staged for the walkthrough. In a real session, open **Hand history** and select a street to see the board and actions at that point. Write down your read and choose **Bookmark hand**. Return to it under **My stats → Bookmarks**.
+
+</details>
+
+## Quick start
+
+Install **Git, Node.js 22.13+ and npm**. Run the following in a macOS or Linux terminal, or Git Bash on Windows. When prompted, confirm the migration target is local.
 
 ```sh
 git clone https://github.com/Jason-Maaaa/after-the-river.git
@@ -19,50 +55,75 @@ npm run db:local
 npm run dev -- --hostname 127.0.0.1 --port 5173
 ```
 
-Open the [local practice room](http://127.0.0.1:5173/poker/). When prompted, confirm that the migration target is local. You can run `npm run db:local` again to apply pending migrations. For later sessions, just run the last command.
+Open the [local practice room](http://127.0.0.1:5173/poker/), select **EN** in the header, sign in and choose a nickname.
 
-Local sign-in uses one fictional player. No real account or password is required. All local tabs share that identity. To play with separate accounts, set up the authentication and storage services described below.
+1. Choose **Heads-up vs AI** and leave **Local rules bot** selected.
+2. Select **Create table → Deal first hand**. Your local session stays on your computer.
+3. Open **Hand history** after the hand. Switch between **EN / 中文** at any time. Your browser remembers the setting.
+
+> [!NOTE]
+> Local sign-in uses one fictional account shared by all tabs. See <a href="#self-hosting">Self-hosting</a> to play with separate accounts. On later runs, use just the last command. Run `npm run db:local` first if migrations have changed.
 
 ## At the table
 
-| Mode or feature | How it works |
-| --- | --- |
-| Practice | Start with 2,000 chips and 5/10 blinds by default. Both are configurable. Between hands, add one starting stack at a time. Each seat has its own rebuy count. |
-| Tournament | Select a starting level. Blinds rise every five minutes. A player with no chips left is eliminated. No rebuys. |
-| Your turn | Each decision has a 30-second clock. Spend 10 chips for another 30 seconds. Fees are tracked separately. Preset check/fold or sit out while keeping your seat. |
-| Review and stats | Replay actions, inspect pots and results, or export visible history. Track VPIP, PFR and BB/100 in your profile and optionally request an AI analysis. |
-| Public chat | The lobby and tables share a channel. Expand or minimize it, read the last 100 messages or withdraw your own messages. |
+| Practice | Tournament |
+| :--- | :--- |
+| Start with 2,000 chips and 5/10 blinds by default. Adjust either setting. | Choose the starting level. Blinds rise every five minutes. |
+| Add one starting stack between hands. Rebuys are counted per seat. | No rebuys. Lose your stack and you’re out. Last player wins. |
 
-Solo training has a special fold rule. When the human folds, the hand ends immediately. The remaining bots split or win the pot based on their current hand strength. Play continues normally at tables with other humans. All chips are virtual.
+- **Mix playing styles.** Give each bot its own [style](lib/poker-styles.js). Try a tight-aggressive player, a loose-aggressive player and an opponent who puts pressure on you with big bets at the same table.
+- **Set your pace.** Each turn lasts 30 seconds. Another 30 seconds costs 10 chips, tracked separately. You can preset check/fold or sit out and keep your seat.
+- **Chat across tables.** The lobby and tables share one public channel with the latest 100 messages. Expand it, minimize it or withdraw your own messages.
+- **Review patterns.** Filter hands by wins, losses, showdowns or bookmarks. Export visible history. Track how often you enter a pot voluntarily (VPIP), raise preflop (PFR) and how many big blinds you win per 100 hands (BB/100).
 
-## Optional model service
+**Solo training rule.** When you’re the only human playing against bots, folding ends the hand immediately. The remaining bots win or split the pot based on current hand strength. At tables with other humans, the hand continues normally.
 
-For model opponents or style reports, create `.dev.vars` at the repository root. Supply these two values locally and restart the development server.
+## Model setup
+
+The local rules bot works out of the box. For model opponents or a personal style report, create `.dev.vars` in the project root, supply your own settings and restart the development server.
 
 ```dotenv
 MODEL_API_URL=
 DEEPSEEK_API_KEY=
 ```
 
-- Set `MODEL_API_URL` to the full HTTPS chat completions endpoint of a trusted service. The client uses bearer authentication, non-streaming JSON and DeepSeek-compatible parameters. See [poker-models.js](lib/poker-models.js) for accepted model IDs.
-- Use your own `DEEPSEEK_API_KEY`. Keep it out of the browser, commits, screenshots and issues. Model calls may cost money. A transient failure can trigger up to three additional attempts.
-- A bot receives information available to its seat. Reports send anonymous aggregate statistics only when you request generation. English and Chinese reports are saved separately. Switching languages does not trigger generation. Chat and private notes stay out of model requests.
+Set `MODEL_API_URL` to the full HTTPS chat completions endpoint of a trusted service. The client expects bearer authentication, non-streaming JSON and DeepSeek-compatible parameters. See [poker-models.js](lib/poker-models.js) for accepted model IDs.
 
-## Code and data
+> [!IMPORTANT]
+> Keep keys on the server and out of frontend code, commits, screenshots and issues. Model calls can incur charges. A transient failure can trigger up to three additional attempts.
 
-| Path | Contents |
-| --- | --- |
-| [public/poker](public/poker) | Table, chat, replay and language controls. The [English dictionary](public/poker/english.js) translates interface labels. Nicknames, messages and notes keep their original text. |
-| [app/api](app/api) · [lib](lib) | Player, table, chat and report APIs, game rules, statistics and model calls. |
-| [db/schema.ts](db/schema.ts) · [drizzle](drizzle) | Schema and migrations, including the `poker_public_chat` table. |
-| [examples/chat.json](examples/chat.json) | Fictional chat response including a withdrawn message. The app never imports it into the database. |
-| [tests](tests) | Game rules, privacy, localization, model mocks and database checks. |
+<details>
+<summary><strong>What does the model see?</strong></summary>
 
-Accounts, hands, messages, reports and notes live in each deployment’s own database. Local D1 data lives under `.wrangler/state`. The repository ships example bindings and excludes production endpoints, credentials and database backups.
+A bot receives the game information visible to its seat. When you request a style report, the model receives anonymous aggregate statistics from settled hands. The report covers preflop choices, postflop actions, responses to bets and a drill for your next session.
 
-**Deployment requirements.** The UI requires server routes and D1. For a hosted instance, provision your own database, server secrets and trusted identity gateway. Strip incoming `oai-authenticated-user-*` headers, authenticate the user, then inject verified identity headers. Block direct access that bypasses the gateway. See the [identity adapter](app/chatgpt-auth.ts) to integrate your own sign-in system. Keep the development sign-in service on loopback. The optional chat assistant seat requires MCP support from the host.
+English and Chinese reports are saved separately. Switching languages never triggers a new report. Chat messages and private notes stay out of model requests.
 
-## Checks and maintenance
+</details>
+
+## Self-hosting
+
+The UI requires server routes and a D1 database. Each instance stores its own accounts, hands, messages, notes and reports. Local D1 lives under `.wrangler/state`. The repository includes example settings, migrations and a [fictional chat response](examples/chat.json).
+
+<details>
+<summary><strong>Before inviting other players</strong></summary>
+
+- Provision a dedicated D1 database and apply the [SQL migrations](drizzle) in order. Set any model secrets on the server.
+- Integrate your sign-in system using the [identity adapter](app/chatgpt-auth.ts). Keep development sign-in on loopback.
+- Strip incoming `oai-authenticated-user-*` headers at a trusted gateway. Authenticate each user, then inject verified identity headers. Block direct access to the backend that bypasses this gateway.
+- The optional chat assistant seat requires MCP support from the host.
+
+</details>
+
+<details>
+<summary><strong>Code map and tests</strong></summary>
+
+| Start here | What you’ll find |
+| :--- | :--- |
+| [public/poker](public/poker) · [English dictionary](public/poker/english.js) | Table UI, chat, street-by-street replay and language controls |
+| [app/api](app/api) · [lib](lib) | Accounts, tables, game engine, statistics and model calls |
+| [db/schema.ts](db/schema.ts) · [drizzle](drizzle) | Schema, the `poker_public_chat` table and migrations |
+| [tests](tests) | Game rules, privacy, language switching and database checks |
 
 ```sh
 npm test
@@ -72,4 +133,6 @@ npx tsc --noEmit --incremental false
 npm run build
 ```
 
-The database checks use Python 3 and SQLite. Model tests use simulated responses. Update both languages with UI changes and keep the [Chinese](README.md) and [English](README.en.md) guides in sync when features or setup steps change. Review staged files before publishing and exclude local settings, logs, exports and real player information.
+Database checks use Python 3 and SQLite. Model tests use simulated responses. Keep UI translations and the [Chinese guide](README.md) in sync with feature changes. Review staged files before publishing to exclude local settings, logs, exports and real player information.
+
+</details>
