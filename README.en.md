@@ -18,7 +18,7 @@
 
 ## Would you call 70 on the river?
 
-You’re on the button with **A♠ Q♠**. You flop top pair and both players check the turn. The **2♥** lands on the river. Your opponent bets 70 into a pot of 140. Action is on you.
+You flop top pair with **A♠ Q♠** on the button. Both players check the turn. The river is the **2♥**. Your opponent bets 70 into 140.
 
 <p align="center">
   <img src="docs/images/table-en.jpg" width="680" alt="Illustrative hand. You hold A♠ Q♠ on Q♦ 8♠ 3♣ 5♠ 2♥. The pot is 210 after your opponent’s bet.">
