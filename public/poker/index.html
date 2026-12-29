@@ -11,6 +11,7 @@
  <link rel="stylesheet" href="./players.css">
  <link rel="stylesheet" href="./table.css">
  <link rel="stylesheet" href="./careers.css">
+ <link rel="stylesheet" href="./scores.css">
 </head>
 <body>
 <header>
@@ -136,6 +137,10 @@
  <div class="notice" id="notice" role="status"></div>
 </main>
 <dialog id="chatDialog" aria-label="公共聊天"></dialog>
+<dialog id="ranking" aria-labelledby="rankTitle">
+ <div class="dialog-head"><h2 id="rankTitle"><svg class="icon" aria-hidden="true"><use href="icons.svg#trophy"/></svg>净胜分排行榜</h2><form method="dialog"><button class="quiet">关闭</button></form></div>
+ <div id="rankingBody"></div>
+</dialog>
 <dialog id="account" aria-label="个人中心">
  <div class="dialog-head"><h2>个人中心</h2><form method="dialog"><button class="quiet">关闭</button></form></div>
  <div class="profile-inner">
@@ -149,7 +154,7 @@
    <button data-tab="practice">普通练习</button><button data-tab="tournament">锦标赛</button><button data-tab="stars">我的收藏</button>
   </div>
   <div id="accountBody"></div>
-  <div class="account-bottom"><small>战绩、收藏和笔记仅本人可见</small><a href="/signout-with-chatgpt?return_to=%2Fpoker%2F" target="_top" data-logout>退出登录</a></div>
+  <div class="account-bottom"><small>已登录牌手可见昵称、净胜分与手数。详细战绩、收藏和笔记仅本人可见。</small><a href="/signout-with-chatgpt?return_to=%2Fpoker%2F" target="_top" data-logout>退出登录</a></div>
  </div>
 </dialog>
 <dialog id="standDialog" aria-labelledby="standTitle">
@@ -230,7 +235,10 @@
   <p>使用 ChatGPT 登录，首次设置昵称后进入大厅。用原账号登录可继续原牌局。昵称可重复，座位号用于区分同名玩家。改名不改历史，已有牌桌从下一手发牌时更新。个人战绩仅本人可见。</p>
   <p>同桌玩家可以看本桌账本。公共聊天在所有牌桌和大厅共享，所有已注册玩家可见，保留最近 100 条。你可以撤回自己的消息，但已读的内容无法收回。免打扰仅关闭当前页面的未读提醒。请勿发送房间码、底牌或联系方式。聊天不发送给 AI，也不进入复盘或导出。手牌收藏保存收藏时你可见的复盘，可在个人中心添加私人笔记或取消收藏。</p>
   <h3>开桌与补码</h3>
-  <p>2–6 人同桌，每人默认 2,000 码，开桌时可输入一个大盲至 1,000,000 的整数。所有筹码均为虚拟积分，没有现金价值，不可充值或提现。</p>
+  <p>2–6 人同桌，每人默认 10,000 码，开桌时可输入一个大盲至 1,000,000 的整数。所有筹码均为虚拟积分，没有现金价值，不可充值或提现。</p>
+  <h3>净胜分与排名</h3>
+  <p>净赢 1 码加 1 分，净输 1 码扣 1 分。仅计已结算手牌，含已结清的鱿鱼和蘑菇，初始筹码、补码、加时费与未结算预留均不计分。盲注变化不折算积分。</p>
+  <p>普通桌每手按实际获发底牌的人数分为单挑或多人。鱿鱼、蘑菇、锦标赛各自计分，同分并列。真人按账号统计，AI 按牌风累计同一身份各席的成绩，聊天 dot 单列。榜单包含归档，排除后台模拟训练。锦标赛冠军仍按淘汰顺序决定。</p>
   <p>普通练习可自填整数盲注，小盲小于大盲，大盲不超过初始码量。默认 5/10。房主可以调盲，已发牌时从下一手起生效。每手结束后，无论还剩多少码，都可以手动补码。每次加一份本桌初始码量，按座位累计次数，首次带入不计。真人各自补码，房主也可以给 AI 和聊天 dot 补码。补码不影响上一手的输赢。至少两席有筹码才能继续，零码座位补码后从下一手重新入局。</p>
   <p>锦标赛默认 5/10 起，每 5 分钟升盲。房主调级后重新计时，下一手生效。真人断线继续计时，远程 AI 等待超过 20 秒则暂停升盲，行动恢复后继续。零筹码淘汰，不可补码。仅剩 AI 争池时免费按正常规则打完。真人全部出局且只剩 AI 时，房主可选择快速完赛，每手间隔 1 秒、每两手升一级。暂停自动发牌即可退出快进。</p>
   <p>首手由房主发牌。之后默认每手结算 10 秒后自动开始下一手，房主可随时关闭或恢复自动发牌，也能提前手动发牌。请让房主的牌桌保持在前台。人数不足时暂停，重新就绪后再倒计时。自动发牌后的 DeepSeek 调用照常按用量计费。</p>

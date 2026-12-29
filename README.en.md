@@ -68,9 +68,10 @@ Open the [local practice room](http://127.0.0.1:5173/poker/), select **EN** in t
 
 | Practice | Tournament |
 | :--- | :--- |
-| Start with 2,000 chips and 5/10 blinds by default. Adjust either setting. | Choose the starting level. Blinds rise every five minutes. |
+| Start with 10,000 chips and 5/10 blinds by default. Adjust either setting. | Choose the starting level. Blinds rise every five minutes. |
 | Add one starting stack between hands. Rebuys are counted per seat. | No rebuys. Lose your stack and you’re out. Last player wins. |
 
+- **Net points and rankings.** The lobby shows your all-time points, hands and rank for each of the five formats. Each chip won or lost counts as one point. Initial stacks, rebuys and time fees are excluded. Signed-in players can see nicknames, net points and hand counts on the combined, human and AI leaderboards. Old rooms are indexed on demand after migration 0010. Background self-play is excluded.
 - **Mix playing styles.** Give each bot its own [style](lib/poker-styles.js). Try a tight-aggressive player, a loose-aggressive player and an opponent who puts pressure on you with big bets at the same table.
 - **Play with friends.** Include the host in the human seat count. Enter for automatic seating or use **Pick seat** after typing the room code. Everyone can use **Sit here** to move to an open human seat until they receive their first cards. Mid-game arrivals join on the next deal. Full tables and tournaments already underway allow spectators. Players who sit out or disconnect keep their seats.
 - **Choose a format.** Practice tables support Squid and Mushroom side games. After an all-in, a second board requires a majority of the humans still contesting the pot.

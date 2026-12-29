@@ -55,3 +55,8 @@ export const pokerAgentTracks=sqliteTable('poker_agent_tracks',{
  lease:text('lease'),leaseUntil:integer('lease_until').notNull().default(0),
  manualAt:integer('manual_at').notNull().default(0)
 },t=>[primaryKey({columns:[t.style,t.mode]})]);
+
+// Replaceable per-room snapshots. No names, cards, action logs or chat.
+export const pokerRoomScores=sqliteTable('poker_room_scores',{
+ code:text('code').primaryKey(),through:integer('through').notNull(),entries:text('entries').notNull()
+});

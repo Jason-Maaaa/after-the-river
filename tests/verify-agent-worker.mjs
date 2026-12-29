@@ -423,5 +423,41 @@ try{
  assert.equal((await poll(busy,'c')).viewer,2);assert.equal(busy.strategyMode,'multi');
  await next(busy,'close');
  console.log('Automatic seats, concurrent joins, guest privacy, host control, locked tournaments and in-flight model turns passed.');
+ const ranks=async u=>{
+  for(let i=0;i<10;i++){
+   const page=await api(u,'/api/players?part=scores');
+   if(!page.indexing)return page.rows;
+  }
+  throw Error('scores did not finish');
+ };
+ const beforeRanks=await ranks('a');
+ const mineHU=rows=>rows.find(x=>x.mine&&x.mode==='headsUp');
+ const huStart=mineHU(beforeRanks);
+ assert.ok(huStart&&beforeRanks.some(x=>x.kind==='bot'));
+ assert.ok(beforeRanks.every(r=>r.hands>0&&Number.isSafeInteger(r.points)));
+ assert.ok(beforeRanks.every(r=>Object.keys(r).sort().join(',')==='hands,kind,mine,mode,name,partial,points'));
+ assert.doesNotMatch(JSON.stringify(beforeRanks),/mock-|roomCode|hole|deck|publicActions|token|@example/);
+ assert.deepEqual(beforeRanks,await ranks('a'));
+ const tally=await deal({aiStyles:['tag']});
+ assert.equal(tally.initialStack,10000);
+ const fee=await next(tally,'time_card');
+ const complete=await fold(fee);
+ assert.equal(complete.tablePoints[0].headsUp.points,-5);
+ assert.equal(complete.tablePoints[1].headsUp.points,5);
+ assert.ok(!('tablePoints' in await enter(complete,'c')));
+ const topped=await next(complete,'rebuy',{seat:0});
+ assert.equal(topped.state.players[0].stack,19985);
+ await next(topped,'close');
+ const later=await ranks('a');
+ assert.equal(mineHU(later).points,huStart.points-5);
+ assert.equal(mineHU(later).hands,huStart.hands+1);
+ assert.ok((await ranks('b')).every(r=>!r.mine||r.name==='Testerb'));
+ // Force a historical, pre-scorecard snapshot to be rebuilt without rewriting its room.
+ await db.prepare("UPDATE poker_rooms SET payload=json_remove(payload,'$.scorecard') WHERE code=?").bind(complete.code).run();
+ await db.prepare('DELETE FROM poker_room_scores WHERE code=?').bind(complete.code).run();
+ const archiveVersion=await db.prepare('SELECT version FROM poker_rooms WHERE code=?').bind(complete.code).first('version');
+ assert.deepEqual(await ranks('a'),later);
+ assert.equal(await db.prepare('SELECT version FROM poker_rooms WHERE code=?').bind(complete.code).first('version'),archiveVersion);
+ console.log('Worker score index, net points, default chips, no double counting, private identities and archived backfill passed.');
  console.log('Passed: isolated DB, model packet and call echo, owner-only review, simultaneous settlements, reset epoch, duplicate seats, separate accounts, manual and automatic training, shared policy, cross-account CAS, two humans and dot replay.');
 }finally{await mf.dispose();}

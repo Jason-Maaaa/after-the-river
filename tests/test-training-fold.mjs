@@ -30,7 +30,7 @@ assert.equal(r.state.status,'complete');
 assert.equal(r.state.result.reason,'training_fold_best');
 assert.equal(r.state.result.winner,2);
 assert.deepEqual(r.state.result.payouts,[0,0,10]);
-assert.deepEqual(r.state.players.map(p=>p.stack),[2000,1995,2005]);
+assert.deepEqual(r.state.players.map(p=>p.stack),[10000,9995,10005]);
 assert.deepEqual(r.state.board,before.board);
 assert.deepEqual(r.state.deck,before.deck);
 assert.deepEqual(r.state.burned,before.burned);
@@ -80,7 +80,7 @@ assert.deepEqual(spot('8s 8h Qd 7c 2s',['Tc 2c','As 5h','Ah Kh','Qc Qh']).payout
 
 // Human faces a re-raise. AA has only 20 in the pot and cannot win either side pot.
 for(const mode of ['practice','tournament']){
- const table=createRoom('o','hero',{humanSeats:1,aiStyles:['balanced','tag','lag'],aiProvider:'deepseek',mode});
+ const table=createRoom('o','hero',{humanSeats:1,initialStack:2000,aiStyles:['balanced','tag','lag'],aiProvider:'deepseek',mode});
  table.state.players[1].stack=20;table.state.players[2].stack+=1980;
  transition(table,'o','o',{type:'deal'});
  setCards(table.state,'',['5d 4s','Ad Ac','Jd Jc','8h 8c']);
@@ -114,7 +114,7 @@ for(const extra of [{humanSeats:2,aiStyles:['tag']},{humanSeats:1,aiStyles:['tag
 }
 const hu=createRoom('o','hero',{humanSeats:1,aiStyles:['gto'],aiProvider:'deepseek'});
 transition(hu,'o','o',{type:'deal'});fold(hu);
-assert.deepEqual(hu.state.players.map(p=>p.stack),[1995,2005]);assert.equal(hu.history[0].result.winner,1);
+assert.deepEqual(hu.state.players.map(p=>p.stack),[9995,10005]);assert.equal(hu.history[0].result.winner,1);
 const illegal=startHand(newGame({count:3}));
 illegal.players[0].stack=0;assert.throws(()=>settleTrainingFold(illegal,0));
 illegal.players[0].stack=1000;illegal.currentBet=0;assert.throws(()=>settleTrainingFold(illegal,0));

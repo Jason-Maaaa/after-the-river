@@ -21,17 +21,17 @@ s=startHand(newGame({count:2}));eq(s.smallBlindSeat,s.button);eq(s.turn,s.button
 // privacy projection invariant for opponent cards and entire future deck
 s=startHand(newGame({count:6,styles:['tight','balanced','loose','aggro','tight','loose']}));const v=botView(s,s.turn),alternate=structuredClone(s);alternate.players.forEach((p,i)=>{if(i!==s.turn)p.hole=[i,i+13]});alternate.deck.reverse();alternate.burned=[25];eq(botView(alternate,s.turn),v);
 // out-of-turn, invalid raise and immutable rejection
-const before=JSON.stringify(s);assert.throws(()=>act(s,(s.turn+1)%6,{type:'call'}));checks++;for(const amount of [NaN,Infinity,-1,1,20.5,2001]){assert.throws(()=>act(s,s.turn,{type:'raise',amount}));checks++;}eq(JSON.stringify(s),before);
+const before=JSON.stringify(s);assert.throws(()=>act(s,(s.turn+1)%6,{type:'call'}));checks++;for(const amount of [NaN,Infinity,-1,1,20.5,10001]){assert.throws(()=>act(s,s.turn,{type:'raise',amount}));checks++;}eq(JSON.stringify(s),before);
 let randomHands=0,actions=0;
 for(let count=2;count<=6;count++)for(let i=0;i<500;i++){
  let g=startHand(newGame({count})),n=0;randomHands++;
  while(g.status==='playing'){
   ok(++n<500,'terminates');const l=legalActions(g),choices=[];if(l.fold)choices.push({type:'fold'});if(l.check)choices.push({type:'check'});if(l.call)choices.push({type:'call'});if(l.raise)choices.push({type:'raise',amount:l.minRaiseTo},{type:'raise',amount:l.maxRaiseTo});if(l.allin)choices.push({type:'allin'});ok(choices.length>0);g=act(g,g.turn,choices[Math.floor(Math.random()*choices.length)]);actions++;
-  eq(g.players.reduce((a,p)=>a+p.stack,0)+g.pot,count*2000,'chips conserved');ok(g.players.every(p=>p.stack>=0&&Number.isInteger(p.stack)));const all=[...g.players.flatMap(p=>p.hole),...g.board,...g.deck,...g.burned];eq(all.length,52);eq(new Set(all).size,52,'cards unique');
+  eq(g.players.reduce((a,p)=>a+p.stack,0)+g.pot,count*10000,'chips conserved');ok(g.players.every(p=>p.stack>=0&&Number.isInteger(p.stack)));const all=[...g.players.flatMap(p=>p.hole),...g.board,...g.deck,...g.burned];eq(all.length,52);eq(new Set(all).size,52,'cards unique');
  }
  eq(g.result.payouts.reduce((a,b)=>a+b,0),g.result.pot);eq(g.result.net.reduce((a,b)=>a+b,0),0);g.result.pots.forEach(p=>ok(p.winners.every(w=>!g.players[w].folded),'folded cannot win'));
 }
-for(let count=2;count<=6;count++)for(let i=0;i<20;i++){let g=newGame({count,styles:['tight','balanced','loose','aggro','tight','loose']}),hands=0;while(g.players.filter(p=>p.stack>0).length>1&&hands++<200){g=startHand(g);let n=0;while(g.status==='playing'){ok(++n<500);g=act(g,g.turn,chooseBotAction(botView(g)));eq(g.players.reduce((a,p)=>a+p.stack,0)+g.pot,count*2000);}}}
+for(let count=2;count<=6;count++)for(let i=0;i<20;i++){let g=newGame({count,styles:['tight','balanced','loose','aggro','tight','loose']}),hands=0;while(g.players.filter(p=>p.stack>0).length>1&&hands++<200){g=startHand(g);let n=0;while(g.status==='playing'){ok(++n<500);g=act(g,g.turn,chooseBotAction(botView(g)));eq(g.players.reduce((a,p)=>a+p.stack,0)+g.pot,count*10000);}}}
 console.log(JSON.stringify({passed:true,checks,randomHands,actions,botMatches:100}));
 // Dead-button transition: old BB must not post twice when three-handed becomes heads-up.
 s=startHand(newGame({count:3}));s.status='complete';s.players[0].stack=0;s.players[1].stack=1000;s.players[2].stack=2000;s=startHand(s);eq(s.bigBlindSeat,1);eq(s.button,2);eq(s.smallBlindSeat,2);

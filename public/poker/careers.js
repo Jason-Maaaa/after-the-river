@@ -3,7 +3,7 @@ import {ui,locale} from './i18n.js';
 const t=(zh,en)=>locale==='en'?en:zh;
 const stages={preflop:'翻前',flop:'翻牌',turn:'转牌',river:'河牌'};
 const sizing=band=>({small:t('小注','Small'),regular:t('常规注','Regular'),over:t('超池','Overbet')})[band];
-const tracks=['headsUp','multi','squid','mushroom','tournament'];
+export const tracks=['headsUp','multi','squid','mushroom','tournament'];
 export const trackTitle=k=>({
  headsUp:t('单挑','Heads-up'),multi:t('多人','Multiway'),squid:t('鱿鱼','Squid'),
  mushroom:t('蘑菇','Mushroom'),tournament:t('锦标赛','Tournament')

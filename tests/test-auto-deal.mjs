@@ -52,7 +52,7 @@ try{
  tournament.state.status='complete';tournament.tournament.status='complete';
  assert.equal(advanceClock(tournament),false);
  assert.equal(tournament.nextDealAt,undefined);
- const final=createRoom('a','A',{humanSeats:1,aiStyles:['balanced','lag'],aiProvider:'deepseek',mode:'tournament'});
+ const final=createRoom('a','A',{initialStack:2000,humanSeats:1,aiStyles:['balanced','lag'],aiProvider:'deepseek',mode:'tournament'});
  const finish=(type,extra={})=>transition(final,'a','a',{type,handNo:final.state.handNo,...extra});
  finish('deal');
  assert.throws(()=>finish('fast_finish'));

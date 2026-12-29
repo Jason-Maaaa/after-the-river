@@ -25,7 +25,7 @@ export function ledgerRows(room){
   const p=state.players[i],buyIn=initialStack*(1+s.rebuyCount);
   const reserved=room.side?.held[i]??0;
   const balance=p.stack+reserved+(state.status==='playing'?p.committed:0),fees=(s.timeCards||0)*10;
-  return [{seat:i,name:s.name,...(room.side?{reserved,sideNet:room.side.net[i]}:{}),rebuyCount:s.rebuyCount,buyIn,balance,fees,net:balance+fees-buyIn,
+  return [{seat:i,name:s.name,scores:room.tablePoints?.[i]??{},...(room.side?{reserved,sideNet:room.side.net[i]}:{}),rebuyCount:s.rebuyCount,buyIn,balance,fees,net:balance+fees-buyIn,
    rank:tournament?.placements.find(x=>x.seat===i)?.rank??null}];
  });
  if(tournament)return rows.sort((a,b)=>(a.rank??0)-(b.rank??0)||b.balance-a.balance);

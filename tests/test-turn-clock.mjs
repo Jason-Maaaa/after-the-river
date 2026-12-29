@@ -22,11 +22,11 @@ try{
  assert.throws(()=>move(r,'time_card','B'));
  move(r,'time_card');
  assert.equal(r.clock.until-now,53000);
- assert.equal(r.state.pot,10);assert.equal(r.state.players[0].stack,1987);
+ assert.equal(r.state.pot,10);assert.equal(r.state.players[0].stack,9987);
  assert.equal(view(r).seats[0].timeCards,1);
  assert.equal(view(r).timeCardUsed,true);
  assert.throws(()=>move(r,'time_card'),/限用一张/);
- assert.equal(r.clock.until-now,53000);assert.equal(r.state.players[0].stack,1987);
+ assert.equal(r.clock.until-now,53000);assert.equal(r.state.players[0].stack,9987);
  const reraised=structuredClone(r);
  act(reraised,'A','call');move(reraised,'action','B',{action:{type:'raise',amount:21}});
  assert.equal(view(reraised).timeCardUsed,false);
@@ -34,7 +34,7 @@ try{
  assert.equal(view(reraised).seats[0].timeCards,2);
  assert.deepEqual(reraised.state.handCosts,[20,0]);
  assert.equal(ledgerRows(view(r))[0].net,0);
- for(const blind of ['0/1','3/3','3/1','5.5/10','002/3','1/2001','1/999999999'])assert.throws(()=>move(r,'blinds','A',{blind}));
+ for(const blind of ['0/1','3/3','3/1','5.5/10','002/3','1/10001','1/999999999'])assert.throws(()=>move(r,'blinds','A',{blind}));
  assert.throws(()=>move(r,'blinds','B',{blind:'7/19'}));
  move(r,'blinds','A',{blind:'7/19'});
  assert.equal(r.state.bigBlind,7);assert.equal(r.clock.until-now,53000);
@@ -61,7 +61,7 @@ try{
  assert.equal(auto.history[0].publicActions.at(-1).automatic,'preset');
  assert.equal(auto.history[0].publicActions.at(-1).type,'fold');
  const offline=table(3);move(offline,'deal','A',{},[1]);
- assert.equal(offline.state.players[1].stack,2000);
+ assert.equal(offline.state.players[1].stack,10000);
  assert.deepEqual(offline.state.players[1].hole,[]);
  act(offline,'A','fold');assert.equal(offline.playerStats[1].hands,0);
  move(offline,'deal');assert.equal(offline.state.players[1].hole.length,2);
@@ -72,7 +72,7 @@ try{
  assert.equal(stood.state.publicActions[0].type,'fold');
  assert.equal(stood.state.turn,1);
  const voided=table();move(voided,'deal');move(voided,'time_card');move(voided,'close');
- assert.equal(voided.state.players[0].stack,1990);
+ assert.equal(voided.state.players[0].stack,9990);
  assert.equal(voided.history.length,0);
  assert.equal(ledgerRows(view(voided))[0].fees,10);
  assert.equal(ledgerRows(view(voided))[0].net,0);

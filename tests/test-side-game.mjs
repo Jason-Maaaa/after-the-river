@@ -44,7 +44,7 @@ act(q,'fold');act(q,'fold');
 assert.deepEqual(q.state.side.net,[50,-100,50]);
 assert.deepEqual(q.state.side.held,[0,0,0]);
 assert.equal(q.state.result.side.loser,1);
-assert.deepEqual(q.playerStats.map(x=>x.net),q.state.players.map(p=>p.stack-2000));
+assert.deepEqual(q.playerStats.map(x=>x.net),q.state.players.map(p=>p.stack-10000));
 assert.deepEqual(view(q).history[1].result.side.net,[50,-100,50]);
 const snapshots=structuredClone(q.state);
 tick(q);settleSideGame(q.state);

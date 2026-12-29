@@ -4,6 +4,7 @@ import type {Profile} from '../../player';
 import {bookmarkSnapshot,CHAT_INSERT,CHAT_LIST,CHAT_REVISION,CHAT_WITHDRAW,CHAT_TRIM,cleanName,cleanText} from '../../../lib/player-tools.js';
 import {createRoom} from '../../../lib/poker-room.js';
 import {STATS_SQL,roomStats} from '../../../lib/player-stats.js';
+import {indexHistory,SCORES_SQL} from '../../../lib/scoreboard.js';
 
 const validCode=(code:unknown):code is string=>typeof code==='string'&&/^[A-Z2-9]{10}$/.test(code);
 const bad=(error='参数无效',status=400)=>reply({error},status);
@@ -17,6 +18,11 @@ export async function GET(req:Request){
   if(p instanceof Response)return p;
   const db=env.DB!;
   if(!part)return reply({tag:p.tag,profile:profileView(p.profile)});
+  if(part==='scores'){
+   if(!await indexHistory(db))return reply({indexing:true});
+   const scores=await db.prepare(SCORES_SQL).bind(p.id).all();
+   return reply({rows:scores.results});
+  }
   if(part==='stats'){
    const after=query.get('after')||'';
    if(after&&!validCode(after))return bad();

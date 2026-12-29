@@ -23,8 +23,8 @@ for(const initialStack of [10,3456,1e6]){
  assert.deepEqual(allowed(t),[false,false]);
 }
 const r=create();
-assert.equal(view(r).initialStack,2000);
-assert.deepEqual(stacks(r),[2000,2000]);
+assert.equal(view(r).initialStack,10000);
+assert.deepEqual(stacks(r),[10000,10000]);
 assert.deepEqual(counts(r),[0,0]);
 assert.throws(()=>rebuy(r,0));
 deal(r);
@@ -37,13 +37,13 @@ assert.throws(()=>move(r,{type:'rebuy',seat:0,handNo:0}));
 assert.deepEqual(r,original);
 move(r,{type:'rebuy',seat:0,handNo:1,amount:999999,rebuyCount:30});
 rebuy(r,0);rebuy(r,1);
-assert.deepEqual(stacks(r),[5995,4005]);
+assert.deepEqual(stacks(r),[29995,20005]);
 assert.deepEqual(counts(r),[2,1]);
 assert.deepEqual(r.history,original.history);
 assert.deepEqual(r.state.result,original.state.result);
 const restored=JSON.parse(JSON.stringify(r));
 deal(restored);
-assert.deepEqual(restored.state.startStacks,[5995,4005]);
+assert.deepEqual(restored.state.startStacks,[29995,20005]);
 assert.deepEqual(counts(restored),[2,1]);
 assert.deepEqual(allowed(restored),[false,false]);
 
@@ -65,7 +65,7 @@ assert.deepEqual(mixed.state.startStacks,[13332,3333,3333,3333]);
 assert.ok(mixed.state.players.every(p=>p.hole.length===2));
 
 // The returning player sits between the two former heads-up positions.
-const returning=create({aiStyles:['tag','lag']});
+const returning=create({initialStack:2000,aiStyles:['tag','lag']});
 deal(returning);
 returning.state.status='complete';
 returning.state.players.forEach((p,i)=>p.stack=i===2?0:3000);

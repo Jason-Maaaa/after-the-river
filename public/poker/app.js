@@ -1,4 +1,5 @@
 import {initCareers,trackTitle} from './careers.js';
+import {initScores} from './scores.js';
 import {ui,locale,bindLanguage,handLog,decisionText} from './i18n.js';
 import {requestJSON} from './transport.js';
 import {resultsFor,ledgerRows,styleOverview} from './summary.js';
@@ -129,6 +130,7 @@ let profile=null,accountTag='',loggingOut=false;
 let inviteCode='';
 const playerApi=(query='',body=null)=>api(body?'POST':'GET',body,query,'/api/players');
 function clearSession(){
+ scoreboard.clear();
  loggingOut=true;accountTag='';profile=null;activeCode='';room=null;rooms=[];archivedRooms=[];
  queuedModel=null;pendingMutation=null;savedReports={};bookmarks=[];lastMessages=null;chatRetry=null;chatRequest++;statsLoad++;clearTimeout(poll);clearTimeout(chatTimer);
  try{sessionStorage.removeItem('river-invite');localStorage.removeItem('poker-last-room');}catch{}
@@ -173,7 +175,7 @@ function registration(){
   <div class="intro"><span class="eyebrow">${ui("牌手注册")}</span><h1>${ui("取个桌上昵称")}</h1>
    <p>${ui("已通过 ChatGPT 登录。原有牌桌和复盘会跟随你的账号。")}</p>
    <form id="registerForm"><label>${ui("牌手昵称")}<input id="nickname" autocomplete="nickname" placeholder="${ui("1–16 个字符")}" required></label>
-    <small>${ui("同桌玩家和公共聊天中的其他玩家会看到这个昵称，之后可修改。")}</small>
+    <small>${ui("昵称可修改，将显示在牌桌和聊天中。已登录牌手可在排行榜查看昵称、净胜分和手数。")}</small>
     <p id="registerError" role="alert"></p>
     <button class="primary">${ui("注册并进入大厅")}</button>
    </form>
@@ -343,7 +345,10 @@ async function loadRooms(listOnly=false){
  try{
   const x=await api();
   rooms=x.rooms;blindLevels=x.blindLevels||['5/10'];lobbyModels=x.aiModels||[];archivedRooms=x.archivedRooms||[];
-  if(!room){if(listOnly)renderRoomList();else lobby();}
+  if(!room){
+   if(listOnly)renderRoomList();else lobby();
+   if(profile)scoreboard.refresh();
+  }
  }catch(e){
   if(e.status!==401){notice(e.message);if(!room){if(profile&&!$('chatDialog').open)$('chatSlot').append(chatPanel);$('lobby').innerHTML=`<div class="loading">${ui("暂时无法读取牌桌")} <button id="retryRooms">${ui("重新加载")}</button></div>`;$('retryRooms').onclick=()=>loadRooms();}}
  }
@@ -555,6 +560,7 @@ function confirmClose({code,version,playing,handNo}){
  };
  dialog.showModal();
 }
+const defaultStack=10000;
 let gameMode='practice';
 function lobby(){
  gameMode='practice';
@@ -576,6 +582,7 @@ function lobby(){
    <h1>${ui("牌桌大厅")}</h1><p>${ui("2–6 人")}<span class="wide-only">${ui("无限注德州扑克，和朋友或 AI 同桌练习。")}</span><span class="narrow-only"> ${ui("· 虚拟筹码")}</span></p>
    <div id="resumeSlot"></div>
   </div>
+  <section id="scoreHall" aria-label="${ui("我的净胜分")}"></section>
   <div class="lobby-grid">
    <section class="panel setup">
     <div class="section-heading">
@@ -601,8 +608,8 @@ function lobby(){
     <div class="stack-choice">
      <label for="initialStack">${ui("每人初始码量")}</label>
      <div class="stack-row">
-      <div class="stack-input">${icon('chip')}<input id="initialStack" type="number" inputmode="numeric" min="10" max="1000000" step="1" required value="2000" aria-describedby="stackHint"></div>
-      ${[1000,2000,5000].map(n=>`<button data-stack="${n}">${fmt(n)}</button>`).join('')}
+      <div class="stack-input">${icon('chip')}<input id="initialStack" type="number" inputmode="numeric" min="10" max="1000000" step="1" required value="${defaultStack}" aria-describedby="stackHint"></div>
+      ${[1000,2000,5000,defaultStack].map(n=>`<button data-stack="${n}">${fmt(n)}</button>`).join('')}
      </div>
      <p id="stackHint"></p>
     </div>
@@ -690,7 +697,7 @@ function lobby(){
   if(t.aiProvider==='deepseek'&&!lobbyModels.some(m=>m.id===t.aiModel)){notice(ui("已保存的模型暂不可用，请重新选择"));return;}
   $('humanCount').value=t.humanSeats;$('botCount').value=t.aiStyles.length;fillBotStyles();
   document.querySelectorAll('.bot-style').forEach((el,i)=>el.value=t.aiStyles[i]);
-  $('initialStack').value=t.initialStack||2000;
+  $('initialStack').value=t.initialStack??defaultStack;
   $('dotSeat').checked=!!t.dotSeat;
   $('sideGame').value=t.sideGame||'none';$('unitBB').value=t.unitBB||5;
   chooseMode(t.mode||'practice');
@@ -864,6 +871,7 @@ function seatHTML(p,i){
   else if(p.folded&&s.handNo)status=ui("已弃牌");
  }
  const style=seat.kind==='bot'?ui(styles[seat.style]||'').split(' · ')[0]+(seat.agentVersion?' · '+(seat.global?'G':'V')+seat.agentVersion:''):'';
+ const myPoints=room.tablePoints?.[i]?.[room.pointMode]?.points??0;
  const canSeeCards=p.hole.length>0;
  const visibleCards=canSeeCards||live&&!p.folded||s.status==='complete'&&(!p.folded||p.committed>0);
  const position=role?`<span class="role ${role.includes('BTN')?'dealer':''}">${esc(role)}</span>`:'';
@@ -873,6 +881,7 @@ function seatHTML(p,i){
    <div class="stack">${icon('chip')}<strong title="${fmt(p.stack)}">${chips(p.stack)}</strong>
    ${s.result&&net?`<span class="seat-net ${netClass(net)}">${net>0?'+':'−'}${chips(Math.abs(net))}</span>`:''}
    ${!room.tournament&&(!s.handNo||seat.rebuyCount)?`<span class="rebuy-count">${ui("补码")} ${seat.rebuyCount} ${ui("次")}</span>`:''}</div>
+   ${mine&&room.tablePoints?`<div class="my-table-score">${s.handNo?trackTitle(room.pointMode)+' · ':''}${ui("本桌净胜分")} <b class="${netClass(myPoints)}">${signed(myPoints)}</b></div>`:''}
    ${p.shown?`<span class="reveal-status">${ui("已亮两张")}</span>`:''}
    ${seatSide(i)}
    <div class="seat-bet">${seat.offline&&!room.closed?`<span class="away">${seat.standing?ui("暂离"):ui("离线")}</span> `:''}${esc(status)}${style?`<span class="player-style">${status?' · ':''}${esc(style)}</span>`:''}</div>
@@ -1393,10 +1402,16 @@ async function showStats(tab){
 }
 function showLedger(){
  const rows=ledgerRows(room),playing=room.state.status==='playing';
- $('ledgerBody').innerHTML=`<p>${room.tournament?ui("锦标赛按实际名次显示，未定名次标记为 —。"):ui("按打牌净变化排序，带入含初始和补码。")}${playing?ui("本手尚未结算，按手前余额计算。"):''}</p>
-  <table><thead><tr><th>${ui("玩家 / 名次")}</th><th>${ui("带入")}</th><th>${playing?ui("手前"):ui("余额")}</th><th>${ui("加时费")}</th><th>${ui("打牌净额")}</th></tr></thead>
+ const modes=[...new Set(rows.flatMap(x=>Object.keys(x.scores)))];
+ const split=modes.length>1?`<h3>${ui("分玩法净胜分")}</h3><table><thead><tr><th>${ui("牌手")}</th>${modes.map(k=>`<th>${trackTitle(k)||ui("未分类")}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map(x=>`<tr><td>${seatName(x.name,x.seat===room.viewer)}</td>${modes.map(k=>{
+   const n=x.scores[k]?.points;
+   return `<td class="${netClass(n)}">${n==null?'—':signed(n)}</td>`;
+  }).join('')}</tr>`).join('')}</tbody></table>`:'';
+ $('ledgerBody').innerHTML=`<p>${room.tournament?ui("锦标赛按实际名次显示，未定名次标记为 —。"):ui("本桌按净胜分排序，带入含初始和补码。")}${playing?ui("本手尚未结算，按手前余额计算。"):''}</p>
+  <table><thead><tr><th>${ui("玩家 / 名次")}</th><th>${ui("带入")}</th><th>${playing?ui("手前"):ui("余额")}</th><th>${ui("加时费")}</th><th>${ui("净胜分")}</th></tr></thead>
    <tbody>${rows.map(x=>`<tr><td>${x.rank?locale==='en'?'#'+x.rank:'第'+x.rank+'名':'—'} · ${seatLabel(x.seat+1)}<br><b>${seatName(x.name,x.seat===room.viewer)}</b></td><td>${fmt(x.buyIn)}${room.tournament?'':`<small>${ui("补")} ${x.rebuyCount} ${ui("次")}</small>`}</td><td>${fmt(x.balance)}${x.reserved?`<small>${ui("预留 ")}${fmt(x.reserved)}</small>`:''}</td><td>${x.fees?`−${fmt(x.fees)}`:'0'}</td><td class="${netClass(x.net)}">${signed(x.net)}${room.side?`<small>${gameTitle(room.side.kind)} ${signed(x.sideNet)}</small>`:''}</td></tr>`).join('')}</tbody>
-  </table>${room.side?`<p>${ui("余额包含预留，净额包含已结算的附加玩法。")}</p>`:''}<p class="fee-note">${ui("打牌净额 = 余额 + 加时费 − 带入。加时费已从余额扣除，不进入底池。")}</p><button id="downloadLedger" class="quiet">${ui("导出本桌战绩")}</button>`;
+  </table>${split}${room.side?`<p>${ui("余额包含预留，净额包含已结算的附加玩法。")}</p>`:''}<p class="fee-note">${ui("净胜分 = 余额 + 加时费 − 带入。加时费已从余额扣除，不进入底池。")}</p><button id="downloadLedger" class="quiet">${ui("导出本桌战绩")}</button>`;
  $('downloadLedger').onclick=()=>downloadJSON({room:room.code,handNo:room.state.handNo,beforeSettlement:playing,players:rows},'ledger-'+room.code);
  if(!$('ledger').open)$('ledger').showModal();
 }
@@ -1693,6 +1708,7 @@ $('renameForm').onsubmit=async e=>{
  try{
   const x=await playerApi('',{type:'rename',version:profile.updatedAt,nickname:$('newName').value});
   profile=x.profile;displayAccount();$('renameForm').hidden=true;
+  if(!room)scoreboard.refresh();
   $('accountNote').textContent=ui("昵称已保存。已有牌桌从下一手起更新。");
  }catch(err){if(!loggingOut)$('accountNote').textContent=err.message;}
  finally{btn.disabled=false;}
@@ -1793,6 +1809,7 @@ window.addEventListener('online',async()=>{
  if(activeCode&&!document.hidden&&!busy&&!loggingOut){await refresh();schedule();}
 });
 const careers=initCareers({api,styles});
+const scoreboard=initScores({playerApi,esc,icon,signed,netClass});
 document.addEventListener('click',event=>{
  if(!profile||!event.target.closest('[data-open-careers]'))return;
  const style=room?.seats.find(x=>x.kind==='bot')?.style||document.querySelector('.bot-style')?.value;
@@ -1806,6 +1823,7 @@ document.addEventListener('visibilitychange',async()=>{
  if(!loggingOut){
   await checkIdentity();
   if(room&&!busy&&!loggingOut){await refresh();schedule();}
+  if(!room&&profile&&!loggingOut)scoreboard.refresh();
   if(profile&&!loggingOut){if(chatVisible())countUnread(0);pollChat();}
  }
 });
@@ -1841,6 +1859,7 @@ function redrawLanguage(){
  const bots=[...document.querySelectorAll('.bot-style')].map(el=>el.value);
  $('chatSlot').append(chatPanel);
  lobby();
+ scoreboard.refresh();
  document.querySelector(`[data-mode="${mode}"]`).click();
  fields.forEach((id,i)=>$(id).value=drafts[i]);
  $('dotSeat').checked=dot;

@@ -71,6 +71,13 @@
       "when": 1798522886785,
       "tag": "0009_agent_strategy_tracks",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798536122811,
+      "tag": "0010_room_scores",
+      "breakpoints": true
     }
   ]
 }

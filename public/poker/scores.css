@@ -1,0 +1,50 @@
+#scoreHall{margin:0 0 20px;padding:14px 20px 16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);min-height:140px}
+.score-top,.score-filter{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.score-top h2{font-size:1.06rem;gap:7px}
+.score-top small,.score-grid small,.score-help{color:var(--muted)}
+.score-top button{margin-left:auto;color:var(--gold);border-color:#786646;gap:7px}
+#scoreHall button,#ranking button{min-height:44px}
+#scoreHall p,.score-help{font-size:.875rem;margin:10px 0 0;line-height:1.55}
+.score-grid,.score-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
+.score-grid button{display:grid;justify-content:stretch;gap:3px;min-width:0;text-align:left;padding:7px 14px;overflow-wrap:anywhere}
+.score-grid button+button{box-shadow:-1px 0 var(--line)}
+.score-grid span,.score-filter span{color:var(--sub);font-size:.875rem}
+.score-grid strong,.score-table strong,.my-table-score b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.score-grid strong{font-size:clamp(1.15rem,2vw,1.55rem);letter-spacing:-.04em}
+.score-grid small{font-size:.8125rem;font-weight:400}
+.my-table-score{margin-top:3px;color:var(--sub);font-size:.875rem;overflow-wrap:anywhere}
+#rankingBody{padding:8px 22px 22px}
+.score-tabs button{font-size:.875rem;padding:7px 3px;color:var(--sub);min-width:0}
+.score-tabs button[aria-pressed=true]{background:#35352a;color:var(--gold);border-color:#897049}
+.score-filter{margin:16px 0 12px}
+.score-filter select{width:auto;max-width:100%;font-size:.875rem}
+.score-filter button{margin-left:auto}
+.score-table{width:100%;border-collapse:collapse;font-size:.93rem;font-variant-numeric:tabular-nums}
+.score-table :is(td,th){text-align:right;padding:13px 6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.score-table th{color:var(--muted);font-size:.875rem;font-weight:500}
+.score-table :is(td,th):first-child{width:10%;text-align:center}
+.score-table :is(td,th):nth-child(2){width:43%;text-align:left}
+.score-table tr.mine{background:#343528}
+.score-table .mine td:nth-child(2),.score-table tbody tr:nth-child(-n+3) td:first-child{color:var(--gold)}
+.score-kind{display:inline-block;min-width:45px;color:var(--muted);font-size:.8125rem;margin-right:5px}
+@media(max-width:767px){
+ #scoreHall{padding:9px 10px 10px;margin-bottom:14px;min-height:210px}
+ .score-top,.score-filter{gap:7px}
+ .score-top h2{font-size:1rem}
+ .score-top small{display:none}
+ .score-grid,.score-tabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ .score-grid button,.score-tabs button{grid-column:span 2}
+ .score-grid button:nth-child(n+4),.score-tabs button:nth-child(n+4){grid-column:span 3}
+ .score-grid button{padding:6px 2px;gap:3px;text-align:center;background:var(--field)}
+ .score-grid button+button{box-shadow:none}
+ .score-grid strong{font-size:1rem}
+ .score-grid small{font-size:.75rem}
+ #rankingBody{padding:6px 12px 18px}
+ .score-filter select{padding-left:9px}
+ .score-table{table-layout:fixed;font-size:.875rem}
+ .score-table :is(td,th){padding:10px 3px}
+ .score-table :is(td,th):first-child{width:15%}
+ .score-table :is(td,th):nth-child(2){width:35%}
+ .score-table :is(td,th):last-child{width:29%}
+ .score-kind{display:block;min-width:0;margin-bottom:3px}
+}

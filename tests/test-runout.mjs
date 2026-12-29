@@ -70,7 +70,7 @@ try{
  assert.equal(view(folded).vote.eligible,false);assert.throws(()=>vote(folded,'A',2));
  assert.deepEqual(folded.state.vote.seats,[1,2]);
  cmd(folded,'close');assert.equal(folded.state.vote,undefined);assert.equal(folded.history.length,0);
- assert.ok(folded.state.players.every(p=>p.stack===2000));
+ assert.ok(folded.state.players.every(p=>p.stack===10000));
  for(const shared of [3,4,5]){
   const r=make();cmd(r,'deal');
   while(r.state.board.length<shared)act(r,legalActions(r.state).check?'check':'call');
