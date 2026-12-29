@@ -18,4 +18,17 @@ for(const m of JSON.parse(read('examples/chat.json')).messages){
 for(const endpoint of [undefined,'','not a URL','http://model.invalid/path','https://demo@model.invalid/path']){
  assert.deepEqual(await requestJSON('mock',{},{endpoint}),{reason:'unavailable',retryable:false});
 }
+const endpoint='https://model.invalid/chat';
+let calls=0;
+const rejected=await requestJSON('mock',{},{
+ endpoint,fetcher:async(url,options)=>{
+  calls++;
+  assert.equal(url,endpoint);
+  assert.equal(options.redirect,'manual');
+  return Response.redirect('https://other.invalid/chat',307);
+ }
+});
+assert.equal(calls,1);
+assert.equal(rejected.httpStatus,307);
+assert.equal(rejected.retryable,false);
 console.log('Public setup, matching bilingual instructions, chat fixture and model configuration checks passed.');

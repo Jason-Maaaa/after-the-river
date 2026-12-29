@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import {createRoom,transition,project,advanceClock,tick,canDeal} from '../lib/poker-room.js';
+import {assignGuest,createRoom,transition,project,advanceClock,tick,canDeal} from '../lib/poker-room.js';
 import {ledgerRows} from '../public/poker/summary.js';
 import {legalActions} from '../lib/multi-engine.js';
 const table=(humanSeats=2,options={})=>{
  const r=createRoom('A','Alpha',{humanSeats,aiStyles:[],blind:'3/7',...options});
- for(const id of ['B','C','D'].slice(0,humanSeats-1))transition(r,id,'A',{type:'join',name:id});
+ for(const id of ['B','C','D'].slice(0,humanSeats-1))assignGuest(r,'A','A',{user:id,name:id});
  return r;
 };
 function move(r,type,user='A',extra={},offline=[]){
@@ -24,6 +24,15 @@ try{
  assert.equal(r.clock.until-now,53000);
  assert.equal(r.state.pot,10);assert.equal(r.state.players[0].stack,1987);
  assert.equal(view(r).seats[0].timeCards,1);
+ assert.equal(view(r).timeCardUsed,true);
+ assert.throws(()=>move(r,'time_card'),/限用一张/);
+ assert.equal(r.clock.until-now,53000);assert.equal(r.state.players[0].stack,1987);
+ const reraised=structuredClone(r);
+ act(reraised,'A','call');move(reraised,'action','B',{action:{type:'raise',amount:21}});
+ assert.equal(view(reraised).timeCardUsed,false);
+ move(reraised,'time_card');
+ assert.equal(view(reraised).seats[0].timeCards,2);
+ assert.deepEqual(reraised.state.handCosts,[20,0]);
  assert.equal(ledgerRows(view(r))[0].net,0);
  for(const blind of ['0/1','3/3','3/1','5.5/10','002/3','1/2001','1/999999999'])assert.throws(()=>move(r,'blinds','A',{blind}));
  assert.throws(()=>move(r,'blinds','B',{blind:'7/19'}));

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createRoom,project,transition,ownerCompletedHistory,actAsDot} from '../lib/poker-room.js';
+import {assignGuest,createRoom,project,transition,ownerCompletedHistory,actAsDot} from '../lib/poker-room.js';
 import {aiTick,eligible} from '../lib/deepseek-poker.js';
 import {isRoomArchived,retainedRows} from '../lib/room-retention.js';
 
@@ -8,7 +8,7 @@ const step=(room,type,data={},user='o')=>transition(room,user,'o',{type,...data}
 const view=(r,user='o')=>project(r,user,'ROOM',1,'o');
 const waiting=create({humanSeats:2});
 assert.throws(()=>step(waiting,'close',{},'x'));
-step(waiting,'join',{name:'朋友'},'g');
+assignGuest(waiting,'o','o',{user:'g',name:'朋友'});
 const before=structuredClone(waiting);
 assert.throws(()=>step(waiting,'close',{},'g'),/只有房主/);
 assert.deepEqual(before,waiting);

@@ -1,6 +1,7 @@
 import sqlite3,json,subprocess
 from pathlib import Path
-q=json.loads(subprocess.check_output(['node','--input-type=module','-e',"import {RETAINED_SQL,OWNED_ACTIVE_SQL,INSERT_ROOM_SQL,UPDATE_ROOM_SQL,VISIBLE_ROOMS_SQL} from './lib/room-retention.js';console.log(JSON.stringify({RETAINED_SQL,OWNED_ACTIVE_SQL,INSERT_ROOM_SQL,UPDATE_ROOM_SQL,VISIBLE_ROOMS_SQL}));"],cwd=Path(__file__).resolve().parents[1]));db=sqlite3.connect(':memory:');db.execute('CREATE TABLE poker_rooms(code TEXT PRIMARY KEY,owner TEXT,payload TEXT,version INT,updated_at INT)')
+q=json.loads(subprocess.check_output(['node','--input-type=module','-e',"import {RETAINED_SQL,OWNED_ACTIVE_SQL,INSERT_ROOM_SQL,UPDATE_ROOM_SQL,OFFLINE_GUARD,VISIBLE_ROOMS_SQL} from './lib/room-retention.js';console.log(JSON.stringify({RETAINED_SQL,OWNED_ACTIVE_SQL,INSERT_ROOM_SQL,UPDATE_ROOM_SQL,OFFLINE_GUARD,VISIBLE_ROOMS_SQL}));"],cwd=Path(__file__).resolve().parents[1]));db=sqlite3.connect(':memory:');db.execute('CREATE TABLE poker_rooms(code TEXT PRIMARY KEY,owner TEXT,payload TEXT,version INT,updated_at INT)')
+db.execute('CREATE TABLE poker_presence(code TEXT,user_id TEXT,guest_token TEXT)')
 def put(code,owner,state,time):db.execute(q['INSERT_ROOM_SQL'],(code,owner,json.dumps({'state':{'status':state}}),time,owner))
 for i in range(8):put(str(i),'a','playing' if i<3 else 'complete',i)
 assert [r[0] for r in db.execute(q['RETAINED_SQL'],('a',))]==['2','1','0','7','6']
@@ -23,6 +24,8 @@ print('SQLite retention: deterministic five, protected playing cap, archive no d
 rows=db.execute(q['VISIBLE_ROOMS_SQL'],('a','a')).fetchall()
 assert len([r for r in rows if r[-1]==0])==5
 assert all(r[1]=='a' for r in rows)
+db.execute("INSERT INTO poker_presence VALUES ('guest','watch','token')")
+assert [r[0] for r in db.execute(q['VISIBLE_ROOMS_SQL'],('watch','watch'))]==['guest']
 # Joined rooms remain visible without exposing another owner's unrelated rooms.
 db.execute("UPDATE poker_rooms SET payload=json_set(payload,'$.seats',json(?)) WHERE code='guest'",(json.dumps([{'kind':'human','user':'a'}]),))
 assert any(r[0]=='guest' for r in db.execute(q['VISIBLE_ROOMS_SQL'],('a','a')))
@@ -44,4 +47,15 @@ for user in ('d','guest'):
  rows=db.execute(q['VISIBLE_ROOMS_SQL'],(user,user)).fetchall()
  assert [r[-2:] for r in rows if r[0]=='end2']==[(1,1)]
 assert db.execute('SELECT payload FROM poker_rooms WHERE code="end2"').fetchone()[0]==closed
+db.execute("INSERT INTO poker_presence VALUES ('end2','watch','token')")
+assert [r[0] for r in db.execute(q['VISIBLE_ROOMS_SQL'],('watch','watch'))]==['guest']
 print('Closed rooms release active slots, remain archived for all participants, and cannot be revived.')
+
+# A heartbeat can race the room write without changing its version.
+db.execute('ALTER TABLE poker_presence ADD COLUMN seen_at INTEGER DEFAULT 0')
+db.execute("INSERT INTO poker_presence(code,user_id,seen_at) VALUES ('end1','d',1001),('end0','d',9999)")
+guarded=q['UPDATE_ROOM_SQL'].replace(' RETURNING version',q['OFFLINE_GUARD']+' RETURNING version')
+params=(json.dumps({'state':{'status':'playing'},'covering':True}),104,'end1',0,'d',json.dumps(['d']))
+assert db.execute(guarded,(*params,1000)).fetchone() is None
+assert db.execute(guarded,(*params,1001)).fetchone()==(1,)
+print('Heartbeat racing a stale disconnect blocks the takeover atomically.')

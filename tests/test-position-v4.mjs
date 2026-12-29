@@ -16,7 +16,7 @@ for(let n=2;n<=6;n++){
 let s=startHand(newGame({count:6}));s.players[4].stack=0;assert.ok(!positionFacts(s).currentStreetEligibleOrder.includes(4));
 s.button=5;s.startStacks[5]=0;s.players[5].folded=true;assert.equal(positionFacts(s).deadButton,true);
 // A long history must not masquerade as complete. Input budget includes maximum retained records.
-s=startHand(newGame({count:6}));s.publicActions=Array.from({length:200},(_,i)=>({seat:i%6,street:'preflop',type:'raise',paid:1000,total:1000,potBefore:6000}));delete s.publicHistoryVersion;const c=contextView(s);assert.equal(c.historyTruncated,true);assert.equal(c.position.streetActionsSoFar,null);assert.ok(JSON.stringify(c).length<MAX_INPUT);assert.equal(PROMPT_VERSION,'public-context-v9');
+s=startHand(newGame({count:6}));s.publicActions=Array.from({length:200},(_,i)=>({seat:i%6,street:'preflop',type:'raise',paid:1000,total:1000,potBefore:6000}));delete s.publicHistoryVersion;const c=contextView(s);assert.equal(c.historyTruncated,true);assert.equal(c.position.streetActionsSoFar,null);assert.ok(JSON.stringify(c).length<MAX_INPUT);assert.equal(PROMPT_VERSION,'seat-agent-v15');
 console.log('Position v4: 2–6 players, HU order, raises, streets, folded/all-in/dead button, privacy, truncation and input budget passed');
 let hu=startHand(newGame({count:2}));hu=act(hu,0,{type:'raise',amount:30});hu=act(hu,1,{type:'raise',amount:60});assert.equal(positionFacts(hu).ownActionNumberThisStreet,2);assert.equal(positionFacts(hu).streetActionsSoFar,2);assert.deepEqual(positionFacts(hu).pendingResponseOrder,[0]);
 // Verify real request includes authoritative facts and instruction, not just a local helper.

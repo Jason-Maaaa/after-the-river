@@ -27,17 +27,41 @@ for(const [choice,provider] of [['deepseek-flash','deepseek'],['rules','rules']]
  control.onchange();
  assert.deepEqual(JSON.parse(JSON.stringify(ctx.sent)),{type:'ai_mode',code:'ABC',version:5,provider,...(provider==='deepseek'?{aiModel:choice}:{})});
 }
-for(const field of ["room.state.status='playing'","room.isOwner=false","room.archived=true","room.seats=[]","room.tournament={status:'complete'}"]){
+run("room.state.status='playing';renderRoomModel()");
+assert.equal(wrap.hidden,false);
+ctx.sent=null;
+run('busy=true;aiThinking=true;renderRoomModel()');
+assert.equal(control.disabled,false);
+control.value='rules';control.onchange();
+assert.equal(ctx.sent,null);
+assert.match(nodes.get('modelSwitchHint').textContent,/请求结束/);
+control.value='deepseek-flash';control.onchange();
+run('room.version=7;room.aiPending=true;busy=false;aiThinking=false;applyQueuedModel()');
+assert.equal(ctx.sent,null);
+run('room.version=8;room.aiPending=false;renderRoomModel();applyQueuedModel()');
+assert.deepEqual(JSON.parse(JSON.stringify(ctx.sent)),{type:'ai_mode',code:'ABC',version:8,provider:'deepseek',aiModel:'deepseek-flash'});
+ctx.sent=null;
+run('aiThinking=true;busy=true;renderRoomModel()');
+control.value='rules';control.onchange();
+control.value='deepseek-v4-pro';control.onchange();
+run('aiThinking=false;busy=false;renderRoomModel();applyQueuedModel()');
+assert.equal(ctx.sent,null);
+run("room.botFinal=true;renderRoomModel()");
+assert.equal(wrap.hidden,true);
+assert.equal(run('roomModelLabel(room)'),'规则 AI');
+run("delete room.botFinal");
+for(const field of ["room.isOwner=false" ,"room.archived=true","room.seats=[]","room.tournament={status:'complete'}"]){
  run("room.state.status='complete';room.seats=[{kind:'bot'}];room.isOwner=true;room.archived=false;room.tournament=null;"+field+";renderRoomModel()");
  assert.equal(wrap.hidden,true,field);
 }
-console.log('Room model controls: owner between hands, current model, rules and versioned model payloads passed');
+console.log('Room model controls: owner mid-hand and between hands, current model, rules and versioned model payloads passed');
 assert.match(run('modelOptions([])'),/value="" selected disabled/);
 const botStyles=[];
 document.querySelectorAll=selector=>selector==='.bot-style'?botStyles:[];
 const node=id=>document.getElementById(id);
 node('initialStack').value='2000';
 run('lobbyModels=models;lobby()');
+assert.equal(node('lobbyModel').value,'rules');
 assert.match(node('lobby').innerHTML,/id="initialStack"[^>]+value="2000"/);
 assert.match(node('stackHint').textContent,/补码.*2,000/);
 node('humanCount').value='2';node('blind').value='5/10';

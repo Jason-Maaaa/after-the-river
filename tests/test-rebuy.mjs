@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {act} from '../lib/multi-engine.js';
-import {createRoom,transition,project,tick} from '../lib/poker-room.js';
+import {assignGuest,createRoom,transition,project,tick} from '../lib/poker-room.js';
 
 const create=(extra={})=>createRoom('owner','房主',{humanSeats:1,aiStyles:['tag'],aiProvider:'deepseek',...extra});
 const move=(r,data,user='owner')=>transition(r,user,'owner',data);
@@ -48,7 +48,7 @@ assert.deepEqual(counts(restored),[2,1]);
 assert.deepEqual(allowed(restored),[false,false]);
 
 const mixed=create({humanSeats:2,aiStyles:['tag'],dotSeat:true,initialStack:3333});
-move(mixed,{type:'join',name:'第二位'},'guest');
+assignGuest(mixed,'owner','owner',{user:'guest',name:'第二位'});
 deal(mixed);
 mixed.state.status='complete';
 mixed.state.players.forEach((x,i)=>x.stack=i===0?4*3333:0);

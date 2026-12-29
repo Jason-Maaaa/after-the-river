@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import {createRoom,transition,project,actAsDot} from '../lib/poker-room.js';
+import {assignGuest,createRoom,transition,project,actAsDot} from '../lib/poker-room.js';
 let room=createRoom('owner','CloudFox',{humanSeats:2,aiStyles:['tight','aggro'],dotSeat:true});
-assert.throws(()=>transition(room,'owner','owner',{type:'deal'}));
-room=transition(room,'friend','owner',{type:'join',name:'Friend'});
+room=assignGuest(room,'owner','owner',{user:'friend',name:'Friend'});
 assert.equal(room.seats.length,5);assert.throws(()=>project(room,'stranger','CODE',0,'owner'));assert.throws(()=>project(room,'friend','CODE',0,'owner',true));
 room=transition(room,'owner','owner',{type:'deal'});
 let steps=0;

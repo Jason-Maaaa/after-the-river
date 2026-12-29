@@ -14,3 +14,23 @@ export function seatActionsHTML(state,seat){
  }
  return `<div class="seat-actions" data-seat-actions="${seat}" tabindex="0" aria-label="${ui("座位")} ${seat+1} ${ui("本手公开行动")}"><span class="actions-label">${ui("本手行动 · #为全桌顺序")}</span>${groups.size?[...groups].map(([street,items])=>`<div class="action-street"><b>${esc(ui(streets[street]||street))}</b><ol>${items.join('')}</ol></div>`).join(''):`<span class="actions-empty">${ui("尚无行动")}</span>`}${state.actionHistoryComplete===false?`<span class="actions-empty">${ui("旧记录可能不完整")}</span>`:''}</div>`;
 }
+
+export function actionLabel(a,format=String){
+ const label=ui(names[a.type]||a.type);
+ if(a.type==='call'||a.type==='allin')return label+' +'+format(a.paid);
+ if(a.type==='raise'||a.type==='bet')return label+' '+format(a.total);
+ return label;
+}
+export function timelineHTML(hand,format=String){
+ const rows=[];
+ let street;
+ for(const [i,a] of (hand.publicActions||[]).entries()){
+  if(street!==a.street){
+   street=a.street;
+   rows.push(`<div class="timeline-street"><b>${esc(ui(streets[street]||street))}</b><span>${ui("行动前底池")} ${esc(format(a.potBefore))}</span></div>`);
+  }
+  const automatic=({standing:ui("暂离自动"),offline:ui("离线自动"),expired:ui("超时自动"),preset:ui("预选自动")})[a.automatic];
+  rows.push(`<div class="timeline-action"><span>#${i+1}</span><b>${esc(hand.players[a.seat]?.name)}</b><span>${automatic?esc(automatic)+' · ':''}${esc(actionLabel(a,format))}</span><strong>${esc(format(a.potBefore+a.paid))}</strong></div>`);
+ }
+ return rows.length?rows.join(''):`<p>${ui("尚无行动")}</p>`;
+}

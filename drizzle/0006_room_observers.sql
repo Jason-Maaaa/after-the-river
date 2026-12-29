@@ -1,0 +1,1 @@
+ALTER TABLE `poker_presence` ADD `guest_token` text;

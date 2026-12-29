@@ -43,6 +43,34 @@
       "when": 1798100562855,
       "tag": "0005_temporary_seat_leave",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798441392292,
+      "tag": "0006_room_observers",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798458892528,
+      "tag": "0007_agent_books",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798517321060,
+      "tag": "0008_shared_agent_roster",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798522886785,
+      "tag": "0009_agent_strategy_tracks",
+      "breakpoints": true
     }
   ]
 }

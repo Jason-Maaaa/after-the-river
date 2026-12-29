@@ -46,7 +46,7 @@ for(const [street,advice] of [['flop','range advantage'],['turn','Plan the river
  assert.equal(prompt(s).includes('guaranteed chop'),street==='river');
  if(street!=='river')s=act(s,s.turn,{type:'check'});
 }
-const versions=['public-context-v8','public-context-v9','invented'];
+const versions=['public-context-v8','public-context-v9','public-context-v10-side','seat-agent-v11','seat-agent-v12','seat-agent-v13','seat-agent-v14','seat-agent-v15','invented'];
 const projected=visibleDecisions({aiDecisions:versions.map(promptVersion=>({seat:1,source:'deepseek',action:{type:'check'},promptVersion}))});
-assert.deepEqual(projected.map(d=>d.promptVersion),[...versions.slice(0,2),null]);
+assert.deepEqual(projected.map(d=>d.promptVersion),[...versions.slice(0,-1),null]);
 console.log('Prompt: short calls, side pots, short raises, training exception, street selection and version history passed.');

@@ -18,7 +18,7 @@ transition(room,'o','o',{type:'deal'});
 transition(room,'o','o',{type:'action',handNo:1,street:'preflop',action:{type:'call'}});
 let row={code:'PRIVATETAG',version:1,owner:'o',payload:JSON.stringify(room)};
 const store={read:async()=>row,cas:async(_,v,r)=>{if(row.version!==v)return false;row={...row,version:v+1,payload:JSON.stringify(r)};return true;}};
-await aiTick({row,user:'o',key:'mock',requestId:'one',store,sleep:noDelay,ask:async()=>{
+for(let n=0;n<4;n++)await aiTick({row,user:'o',key:'mock',requestId:'request'+n,store,now:()=>10000+n*4000,ask:async()=>{
  attempts++;
  if(attempts===1)throw Error('offline');
  if(attempts===2)return {reason:'timeout'};
@@ -26,10 +26,10 @@ await aiTick({row,user:'o',key:'mock',requestId:'one',store,sleep:noDelay,ask:as
  return {reason:'deepseek',action:{type:'check'}};
 }});
 assert.equal(attempts,4);
-assert.equal(row.version,3);
+assert.equal(row.version,9);
 const next=JSON.parse(row.payload);
 assert.equal(next.aiDecisions.length,1);
-assert.equal(next.aiDecisions[0].promptVersion,'public-context-v9');
+assert.equal(next.aiDecisions[0].promptVersion,'seat-agent-v15');
 assert.equal(next.state.street,'flop');
 assert.ok(!next.aiPaused);
 let repeated=0;

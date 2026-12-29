@@ -12,8 +12,8 @@ for(const mode of ['tournament','practice']){
  const r=createRoom('o','hero',{humanSeats:1,aiStyles:['tag'],aiProvider:'deepseek',mode});transition(r,'o','o',{type:'deal'});transition(r,'o','o',{type:'action',handNo:1,street:'preflop',action:{type:'call'}});
  let saved={code:'X',owner:'o',version:1,payload:JSON.stringify(r)},captured;
  const store={read:async()=>saved,cas:async(c,v,room)=>{if(saved.version!==v)return false;saved={...saved,version:v+1,payload:JSON.stringify(room)};return true}};
- await aiTick({row:saved,user:'o',requestId:'ctx',key:'placeholder',store,ask:async state=>{captured=contextView(state);return {reason:'context_limit'}}});
- assert.equal(captured.competition.mode,mode);assert.equal(captured.competition.trainingFoldBest,true);assert.equal(captured.competition.handBigBlind,10);assert.equal(captured.competition.players.length,2);assert.equal(captured.competition.noPrizeSchedule,true);assert.equal(captured.competition.handLevel,mode==='tournament'?1:null);
+ await aiTick({row:saved,user:'o',requestId:'ctx',key:'placeholder',store,ask:async view=>{captured=view;assert.ok(!view.deck&&!view.players);return {reason:'context_limit'}}});
+ assert.equal(captured.competition.mode,mode);assert.equal(captured.competition.trainingFoldBest,mode==='practice');assert.equal(captured.competition.handBigBlind,10);assert.equal(captured.competition.players.length,2);assert.equal(captured.competition.noPrizeSchedule,true);assert.equal(captured.competition.handLevel,mode==='tournament'?1:null);
  const paused=JSON.parse(saved.payload);assert.equal(paused.aiPaused,'context_limit');assert.equal(paused.state.turn,r.state.turn);assert.deepEqual(paused.state.publicActions,r.state.publicActions);assert.equal(project(paused,'o','X',3,'o').aiPaused,'context_limit');assert.equal(paused.aiPending,undefined);
 }
 const large=structuredClone(s);large.publicActions=Array.from({length:4000},()=>s.publicActions[0]);let calls=0;const res=await askDeepSeek(large,'placeholder',{fetcher:async()=>{calls++;throw Error('must not call')}});assert.equal(res.reason,'context_limit');assert.equal(calls,0);

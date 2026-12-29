@@ -72,11 +72,14 @@ Open the [local practice room](http://127.0.0.1:5173/poker/), select **EN** in t
 | Add one starting stack between hands. Rebuys are counted per seat. | No rebuys. Lose your stack and you’re out. Last player wins. |
 
 - **Mix playing styles.** Give each bot its own [style](lib/poker-styles.js). Try a tight-aggressive player, a loose-aggressive player and an opponent who puts pressure on you with big bets at the same table.
-- **Set your pace.** Each turn lasts 30 seconds. Another 30 seconds costs 10 chips, tracked separately. You can preset check/fold or sit out and keep your seat.
+- **Choose a format.** Practice tables support Squid and Mushroom side games. After an all-in, a second board requires a majority of the humans still contesting the pot.
+- **Set your pace.** Each turn lasts 30 seconds. Use one time card per turn to add 30 seconds for 10 chips, tracked separately. You can preset check/fold or sit out. The host can opt into free local bots if they disconnect.
 - **Chat across tables.** The lobby and tables share one public channel with the latest 100 messages. Expand it, minimize it or withdraw your own messages.
 - **Review patterns.** Filter hands by wins, losses, showdowns or bookmarks. Export visible history. Track how often you enter a pot voluntarily (VPIP), raise preflop (PFR) and how many big blinds you win per 100 hands (BB/100).
 
-**Solo training rule.** When you’re the only human playing against bots, folding ends the hand immediately. The remaining bots win or split the pot based on current hand strength. At tables with other humans, the hand continues normally.
+**Solo training rule.** In solo practice, folding returns uncalled bets and settles each pot by current hand strength among eligible players. Tournaments play out normally. When only bots contest the pot, local rules finish the hand for free. If only bots remain in the event, the host can choose Fast finish.
+
+**AI agents.** Each deployment has eight persistent players. Each trains separate policies for heads-up, multiway, Squid, Mushroom and tournaments. Self-play runs locally. Personal reads from solo tables stay separate by account. You can pause or clear memory and pin a practice version. See the [agent design and testing guide in Chinese](docs/table-agent.md).
 
 ## Model setup
 
@@ -131,6 +134,7 @@ python3 tests/test-public-chat.py
 python3 tests/test-retention.py
 npx tsc --noEmit --incremental false
 npm run build
+node --import ./scripts/sites-env.mjs tests/verify-agent-worker.mjs
 ```
 
 Database checks use Python 3 and SQLite. Model tests use simulated responses. Keep UI translations and the [Chinese guide](README.md) in sync with feature changes. Review staged files before publishing to exclude local settings, logs, exports and real player information.

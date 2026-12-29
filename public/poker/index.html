@@ -9,6 +9,8 @@
  <link rel="icon" href="/favicon.svg">
  <link rel="stylesheet" href="./style.css">
  <link rel="stylesheet" href="./players.css">
+ <link rel="stylesheet" href="./table.css">
+ <link rel="stylesheet" href="./careers.css">
 </head>
 <body>
 <header>
@@ -27,30 +29,71 @@
  <section id="lobby" aria-label="牌桌大厅"><div class="loading">正在读取牌桌…</div></section>
  <section id="game" aria-label="当前牌桌" hidden>
   <div class="table-bar">
-   <button id="reset" class="quiet"><svg class="icon" aria-hidden="true"><use href="icons.svg#exit"/></svg>返回大厅</button>
+   <button id="reset" class="quiet" aria-label="返回大厅"><svg class="icon" aria-hidden="true"><use href="icons.svg#exit"/></svg><span>返回大厅</span></button>
    <div id="roomBar" class="room-bar"></div>
    <span id="handNo"></span><span id="blindDisplay"></span>
-   <button id="endRoom" class="quiet end-room" hidden>结束牌桌</button>
+   <button id="bbToggle" class="quiet" aria-pressed="false" title="切换筹码和大盲显示">BB</button>
+   <button id="tableToggle" class="quiet" aria-controls="tableTools" aria-expanded="false">牌桌设置</button>
   </div>
   <section id="tournament" class="tournament" hidden></section>
-  <div class="table-tools">
+  <div class="table-tools" id="tableTools" hidden>
+   <button id="roomCodeSmall" class="quiet" aria-label="复制房间码"></button>
    <button id="invite" class="quiet">复制邀请链接</button>
    <button id="ledgerBtn" class="quiet">本桌战绩</button>
    <button id="standBtn" class="quiet" hidden>起身</button>
    <button id="blindBtn" class="quiet" hidden>调整盲注</button>
+   <button id="coverBtn" class="quiet" hidden></button>
+   <button id="autoDealBtn" class="quiet" hidden></button>
    <span id="nextBlind" hidden></span>
+   <button id="endRoom" class="quiet end-room" hidden>结束牌桌</button>
   </div>
+  <details id="seatManager" hidden>
+   <summary><span>管理座位</span><span id="seatCount"></span></summary>
+   <div id="seatList"></div>
+   <p id="seatHint"></p>
+  </details>
+  <section id="sidePanel" hidden aria-live="polite"></section>
   <div id="awayNote" hidden role="status"></div>
+  <div id="syncWarning" role="status" hidden></div>
   <div id="workspace">
+  <div id="playArea">
   <section class="table-wrap" aria-label="牌桌">
    <div class="opponents" id="opponent"></div>
    <div class="felt">
-    <div class="pot"><span id="street"></span><span>底池</span><svg class="icon" aria-hidden="true"><use href="icons.svg#chip"/></svg><strong id="pot">0</strong></div>
+    <div class="pot"><span id="street"></span><span>底池</span><svg class="icon" aria-hidden="true"><use href="icons.svg#chip"/></svg><strong id="pot">0</strong>
+     <button id="actionHistory" hidden><svg class="icon" aria-hidden="true"><use href="icons.svg#time"/></svg>行动记录</button>
+    </div>
     <div class="board" id="board" aria-label="公共牌"></div>
     <div class="result" id="result" role="status"></div>
    </div>
-   <div class="hero seat" id="hero"></div>
+   <button type="button" class="hero seat" id="hero" title="查看自己的行动"></button>
   </section>
+  <div id="decisionDock">
+  <div id="timePanel" hidden>
+   <div class="turn-line"><b id="timePlayer"></b><span id="countdown" role="timer"></span>
+    <span id="priceHint" hidden></span>
+    <button id="addTime" class="quiet" hidden>加时 30 秒 · 10 码</button></div>
+   <div class="time-track"><div id="timeBar"></div></div>
+  </div>
+  <div id="nextDeal" hidden><span id="nextDealLabel" role="timer"></span>
+   <button id="pauseNext" class="quiet" hidden>暂停</button>
+   <button id="reviewLast" class="quiet" hidden>复盘本手</button>
+  </div>
+  <div class="action-panel" id="actions"></div>
+  </div>
+  <div id="handOptions">
+  <label class="pre-action" id="autoLine" hidden>
+   <input type="checkbox" id="autoCheckFold"><span>自动过牌，需跟注时弃牌</span><small>仅本手</small>
+  </label>
+   <div id="revealCards" hidden>
+    <div class="reveal-options">
+     <label id="autoShowLine"><input type="checkbox" id="autoShow" aria-describedby="revealHint">结算后自动亮两张</label>
+     <button id="showCards" aria-describedby="revealHint" hidden>本手亮两张</button>
+    </div>
+    <small id="revealHint" hidden>亮牌后全房可见，并保留在参局玩家的复盘中。</small>
+   </div>
+  </div>
+  </div>
   <div id="chatSlot" hidden>
    <section id="chatPanel" aria-label="公共聊天">
     <div class="chat-head"><h2><svg class="icon" aria-hidden="true"><use href="icons.svg#chat"/></svg>公共聊天</h2><button class="quiet" id="muteChat" aria-pressed="false">免打扰</button><button class="quiet" id="resizeChat">放大</button><button class="quiet" id="hideChat">收起</button></div>
@@ -63,20 +106,17 @@
    </section>
   </div>
   </div>
-  <label class="pre-action" id="autoLine" hidden>
-   <input type="checkbox" id="autoCheckFold"><span>自动过牌，需跟注时弃牌</span><small>仅本手</small>
-  </label>
-  <div id="timePanel" hidden>
-   <div class="turn-line"><b id="timePlayer"></b><span id="countdown" role="timer"></span>
-    <button id="addTime" class="quiet" hidden>加时 30 秒 · 10 码</button></div>
-   <div class="time-track"><div id="timeBar"></div></div>
-  </div>
-  <div class="action-panel" id="actions"></div>
   <div class="under-table">
-   <div id="tableNote"></div>
-   <label id="roomModelSettings" class="room-model" hidden>AI 对手模型（全桌）<select id="roomModel"></select></label>
+   <div class="agent-links">
+    <button id="agentButton" class="quiet" hidden><svg class="icon" aria-hidden="true"><use href="icons.svg#time"/></svg>牌桌 Agent</button>
+    <div id="tableNote"></div>
+   </div>
+   <div id="roomModelSettings" hidden>
+    <label class="room-model">AI 对手模型（全桌）<select id="roomModel" aria-describedby="modelSwitchHint"></select></label>
+    <small id="modelSwitchHint" role="status"></small>
+   </div>
   </div>
-  <section class="history-section">
+  <section class="history-section" id="historySection">
    <div class="section-heading">
     <h2><svg class="icon" aria-hidden="true"><use href="icons.svg#time"/></svg>牌局复盘</h2>
     <span>保留最近 100 手</span>
@@ -92,6 +132,7 @@
    <div id="history"></div>
   </section>
  </section>
+ <button id="jumpTurn" type="button" hidden></button>
  <div class="notice" id="notice" role="status"></div>
 </main>
 <dialog id="chatDialog" aria-label="公共聊天"></dialog>
@@ -103,6 +144,7 @@
    <small>新桌立即使用新昵称，已有牌桌从下一手起更新。历史复盘和聊天保留原名。</small></form>
   <p role="status" id="accountNote"></p>
   <button id="reportBtn"><svg class="icon" aria-hidden="true"><use href="icons.svg#stats"/></svg><span><b>AI 牌风报告</b><small>你的牌手类型、打法特点与训练建议</small></span></button>
+  <button class="career-link" data-open-careers><svg class="icon" aria-hidden="true"><use href="icons.svg#cards"/></svg><span><b>AI 牌手档案</b><small>查看全站成长和只属于你的交手记录</small></span></button>
   <div class="account-tabs" role="group" aria-label="战绩分类">
    <button data-tab="practice">普通练习</button><button data-tab="tournament">锦标赛</button><button data-tab="stars">我的收藏</button>
   </div>
@@ -116,6 +158,33 @@
   <p id="standHelp"></p>
   <div class="confirm-actions"><button class="quiet" id="cancelStand" autofocus>取消</button><button class="primary" id="confirmStand">确认起身</button></div>
  </div>
+</dialog>
+<dialog id="actionDialog" aria-labelledby="actionTitle">
+ <div class="dialog-head"><h2 id="actionTitle">本手行动记录</h2><form method="dialog"><button class="quiet">回牌桌</button></form></div>
+ <div id="actionTimeline"></div>
+</dialog>
+<dialog id="careerDialog" aria-labelledby="careerTitle">
+ <div class="dialog-head"><h2 id="careerTitle">AI 牌手档案</h2><button class="quiet" data-cmd="refresh">刷新</button><form method="dialog"><button class="quiet">关闭</button></form></div>
+ <div id="careerStatus" role="status"></div>
+ <div id="careerBody"></div>
+</dialog>
+<dialog id="agentDialog" aria-labelledby="agentTitle">
+ <div class="dialog-head"><h2 id="agentTitle">本桌 AI 状态</h2><form method="dialog"><button class="quiet">回牌桌</button></form></div>
+ <div class="agent-body">
+  <div id="agentOverview"></div>
+  <button class="career-link" data-open-careers><svg class="icon" aria-hidden="true"><use href="icons.svg#cards"/></svg><span>AI 牌手档案</span></button>
+  <p>每个 AI 只看自己的底牌和公开信息。换手清除本手计划，保留本桌的公开行动统计。模型切换沿用原座位记忆。</p>
+  <h3>模型实测</h3>
+  <div id="agentTiming"></div>
+  <p>按本桌最近 200 条尝试记录统计。接口均值和 P95 仅计成功请求。决策耗时包含重试等待，未计页面显示时间。中断与超时分开记录。</p>
+  <p>触发等待从轮到 AI 起算，到服务端接到本轮首个模型请求为止。响应头时间包含在接口耗时内。Token 为成功请求的平均值。</p>
+  <p>查看本页不会调用模型。没有样本时显示横线。</p>
+ </div>
+</dialog>
+<dialog id="allInDialog" aria-labelledby="allInTitle">
+ <div class="dialog-head"><h2 id="allInTitle">确认全下</h2><span id="allInTime" role="timer"></span></div>
+ <div class="all-in-body"><div id="allInCards" class="review-cards"></div><p id="allInInfo"></p><small id="allInNote"></small></div>
+ <div class="confirm-actions"><button id="cancelAllIn" class="quiet" autofocus>取消</button><button id="confirmAllIn" class="allin">确认全下</button></div>
 </dialog>
 <dialog id="blindDialog" aria-label="调整盲注">
  <div class="dialog-head"><h2>调整盲注</h2><form method="dialog"><button class="quiet">取消</button></form></div>
@@ -163,27 +232,45 @@
   <h3>开桌与补码</h3>
   <p>2–6 人同桌，每人默认 2,000 码，开桌时可输入一个大盲至 1,000,000 的整数。所有筹码均为虚拟积分，没有现金价值，不可充值或提现。</p>
   <p>普通练习可自填整数盲注，小盲小于大盲，大盲不超过初始码量。默认 5/10。房主可以调盲，已发牌时从下一手起生效。每手结束后，无论还剩多少码，都可以手动补码。每次加一份本桌初始码量，按座位累计次数，首次带入不计。真人各自补码，房主也可以给 AI 和聊天 dot 补码。补码不影响上一手的输赢。至少两席有筹码才能继续，零码座位补码后从下一手重新入局。</p>
-  <p>锦标赛默认从 5/10 起，可选起始级别。每 5 分钟升盲，房主可调级并重新计时，下一手生效。断线不暂停计时，筹码归零即淘汰，不能补码。最后一人获胜。</p>
+  <p>锦标赛默认 5/10 起，每 5 分钟升盲。房主调级后重新计时，下一手生效。真人断线继续计时，远程 AI 等待超过 20 秒则暂停升盲，行动恢复后继续。零筹码淘汰，不可补码。仅剩 AI 争池时免费按正常规则打完。真人全部出局且只剩 AI 时，房主可选择快速完赛，每手间隔 1 秒、每两手升一级。暂停自动发牌即可退出快进。</p>
+  <p>首手由房主发牌。之后默认每手结算 10 秒后自动开始下一手，房主可随时关闭或恢复自动发牌，也能提前手动发牌。请让房主的牌桌保持在前台。人数不足时暂停，重新就绪后再倒计时。自动发牌后的 DeepSeek 调用照常按用量计费。</p>
+  <h3>附加玩法</h3>
+  <p>普通练习开房时可选一种玩法。每份按本轮开始时的大盲折算。独赢主池才算赢，平分主池和只赢边池不算。</p>
+  <p>经典鱿鱼每人最多一条。开轮每人预留最多需付的筹码。只剩一人没鱼时，他向每位有鱼的玩家各付一份，其余预留退回。</p>
+  <p>蘑菇开池每人种一份，每手小盲再种一份。小盲独赢主池时摘走全部蘑菇，其他情况留到下一手。空小盲不加种。</p>
+  <p>预留不进底池，不能下注。筹码不足时缩减份额，尽量保留一大盲。份额为零时只打普通牌。参局名单变化或散桌时退回未结算的预留。发牌名单在退款前确定，零筹码席位本手跳过，收到退款后可从下手重新参局。战绩只计已结算的玩法净额。</p>
   <h3>起身与回座</h3>
   <p>起身后保留座位，可以继续旁观和聊天。若本手仍需行动，能过牌就自动过牌，否则弃牌。已全下的手牌正常结算。普通练习在后续发牌时跳过暂离者，不扣盲注。锦标赛仍按规则扣盲。刷新不会自动回座，点「回座」后恢复，已跳过或弃牌的手不能补进。</p>
+  <p>房主切到后台会暂停发起新的模型请求。多人桌可在「牌桌设置」开启「房主离线转规则 AI」。房主连续离线 90 秒且有其他真人在线时，等在途请求结束或过期后改为免费规则 AI。第一位在线在座真人可继续发牌。房主回桌后可手动切回付费模型。</p>
   <h3>行动、加时与离线</h3>
-  <p>真人每次行动有 30 秒。勾选预操作后，本手每次轮到你，能过牌便自动过牌，需要跟注则弃牌。可在行动前取消，下一手默认关闭。轮到自己时可用 10 码加时 30 秒，使用后至少留 1 码。加时费直接从本人余码扣除，单独列账，不进底池，也不计入牌局净赢。已经使用的加时卡不随未完成手牌退回。</p>
-  <p>连续 15 秒没有牌桌在线信号视为离线，切到后台也可能触发。离线或倒计时结束时，服务器在下一次同步中自动过牌，需跟注则弃牌，不替玩家下注。已全下的牌继续正常结算。普通桌跳过离线座位，回桌从下一手恢复。锦标赛照常扣盲并自动处理离线行动。全部离开时，待有人回桌同步处理。</p>
+  <p>真人每次行动有 30 秒，限用一张加时卡，另加 30 秒，扣 10 码后须至少留 1 码。加时费单列，不进底池，也不计入打牌净额。未完成手牌不退加时费。勾选预操作后，本手能过牌就自动过牌，需要跟注则弃牌。可在行动前取消，下一手自动关闭。</p>
+  <p>切到后台仍会发送在线信号。连续 90 秒收不到信号才判离线。每次行动仍限 30 秒，切屏不暂停倒计时。超时或确认离线后，服务器在下一次同步时自动过牌，需要跟注则弃牌。已全下的牌正常结算。普通桌跳过离线座位，回桌后从下一手恢复。锦标赛继续扣盲。</p>
   <p>牌风报告仅在本人点击生成后调用模型。只发送已结算手牌的汇总数字，不含底牌、昵称、房间码、聊天及笔记。自动行动的手牌不用于牌风判断。各分类只保留最近一次报告。</p>
+  <h3>主动亮牌</h3>
+  <p>每个人都能单独设置本桌是否在结算后自动亮出两张底牌，默认关闭。未勾选时也可在两手之间点「本手亮两张」。同桌和旁观者能看到亮牌，参局玩家的复盘会保留。已经公开的牌不能撤回。正常摊牌规则不变。</p>
+  <h3>全下投票</h3>
+  <p>全下后若无人还能下注且公共牌未发完，仍在争池的真人每人一票。30 秒内选择翻一次或两次。翻两次须超过半数，平票、无人投票或未投票按一次。AI 和聊天 dot 不投票。两副共用已发公共牌，从同一副剩余牌依次发完。主池、各边池分别对半分，奇数多出的一码归第一副。鱿鱼和蘑菇须同一人两次都独赢主池，蘑菇还须是小盲。</p>
+  <h3>牌桌与下注</h3>
+  <p>点 BB 切换大盲和筹码显示，手输金额始终是筹码。跟注占比为需要补入的筹码除以跟注后可争的底池，不含附加玩法，不能代表实际胜率。点座位可看该玩家的行动，点行动记录可看全桌顺序。</p>
+  <p>底池比例按钮按显示的总额直接提交，加注按钮可展开输入框和滑杆。会用完剩余筹码的跟注或加注都要确认。确认期间倒计时继续。</p>
+  <p>单人付费练习若本人最后一次行动超时，结算后会关闭自动发牌。房主可重新开启。</p>
   <h3>牌序与结算</h3>
   <p>按钮轮换。多人翻前由大盲下家先行动，翻后从按钮左侧开始。单挑时按钮兼小盲，翻前先行动，翻后后行动。</p>
   <p>加注金额为本轮下注总额。最小完整加注按上次完整增量计算，短码全下按规则判断是否重开加注。边池独立结算，弃牌投入留在底池中，未获跟注的超额筹码退回。平分时从按钮左侧依次分配零头。</p>
   <a href="https://www.pokertda.com/view-poker-tda-rules/" target="_blank" rel="noreferrer">查看 Poker TDA 规则</a>
   <h3>单人对 AI 训练</h3>
-  <p>只有一名真人与 AI 同桌时，真人弃牌会立即结束本手。所有仍在局内的 AI（含全下者）按已发出的牌比较。翻前先比对子，再从大到小比较两张牌的点数。翻牌后用底牌和公共牌组成最强五张。牌力最大的 AI 收走整个底池，包含常规边池中它无权赢取的部分。并列则平分。你保留未投入的筹码。</p>
+  <p>单人普通练习和附加玩法中，真人对 AI 弃牌后立即结算。先退回未被跟注的超额筹码，再按各池的投入资格分配。翻前先比对子，再比两张牌的点数，翻牌后只用已发出的牌比大小。锦标赛继续正常行动、发牌和分池。</p>
   <h3>离开与结束牌桌</h3>
   <p>「返回大厅」保留牌局。只有房主可以在「最近牌桌」点「结束」，或在桌内点「结束牌桌」。确认后不能恢复，所有玩家仍能在「只读归档」查看已完成的牌局。未打完的一手作废，退回各自本手投入的虚拟筹码，不计输赢，也不公开底牌。</p>
   <h3>邀请与续局</h3>
-  <p>朋友用自己的 ChatGPT 账号登录，输入房间码或打开邀请链接，确认后入座。房间码不改变站点访问权限。真人坐满后由房主发牌。断线保留座位。普通桌房主离线时，已有的非付费对局可由第一位在线真人继续发牌。牌局约每 2 秒同步。</p>
+  <p>朋友登录后，输入房间码或打开邀请链接，随时可以进房旁观。房主在「管理座位」安排真人坐下或起身。至少两席有筹码并就绪即可发牌，空位跳过。普通桌中途调座从下一手生效，起身保留筹码和座位。锦标赛首次发牌后锁定参赛名单。房间码不改变站点访问权限。普通桌房主离线时，已有的非付费对局可由第一位在线真人继续发牌。牌局约每 2 秒同步。</p>
   <p>每位房主可继续最近 5 张未结束的牌桌，正在进行的牌局优先保留。其余按更新时间、房间码排序，旧桌只读归档。已有 5 桌正在行牌时，须先打完一手或结束一桌再新建。每桌在云端最多保留最近 100 手，记录过长时会减少。导出只包含你可见的信息。</p>
   <h3>AI 与隐私</h3>
+  <p>全站共用八位 AI。每位分别训练单挑、多人、鱿鱼、蘑菇、锦标赛策略。普通桌按本手实际发牌人数选择，特殊玩法和锦标赛始终使用对应策略。G 版本号只在当前玩法内比较，发牌后本手不变。个人观察仅在你和 AI 同桌时跨桌使用。锁定旧版仅影响你在该玩法的 AI 陪练。</p>
+  <p>鱿鱼桌会提示模型考虑尚未拿鱼的人数和最后一人的支付风险。蘑菇桌会区分小盲的额外收益和其他位置的对抗。规则 AI 也会按可争的附加收益小幅调整，附加池不计入普通底池赔率。</p>
+  <p>模型每次尝试最长 15 秒。连接中断时，仍在处理的请求可以继续完成。异常中断后房主页面会在等待期结束后恢复尝试，总计最多 4 次。选择停止等待会改用全桌规则 AI，已发出的请求仍可能计费。</p>
   <p>牌堆、底牌、行动校验和结算都在服务器。AI 只收到自己的底牌及公开信息。房主在每手结束后能看 AI 的底牌，包括已弃牌的 AI。其他真人和聊天 dot 未公开的底牌仍然隐藏。聊天 dot 需要在聊天中提醒才会行动。</p>
-  <p>全桌 AI 共用模型，房主可在两手之间切换。规则 AI 使用简化策略。DeepSeek 通过服务端调用，按 API 用量计费，房主需要保持页面打开。超时、限流、服务器异常或无效回复最多自动重试 3 次（含首次共 4 次），重试可能额外计费。密钥失效、参数错误或上下文过长会直接暂停。重试耗尽后房主可手动重试或切换为规则 AI。系统不会自动切换，旧版降级记录会保留。</p>
+  <p>房主可以切换全桌 AI 模型，下一次 AI 行动生效。在途请求及其重试仍用原模型，请保持房主页面打开。DeepSeek 按用量计费。超时、限流、服务异常或无效回复最多自动重试 3 次，含首次共 4 次，重试可能额外计费。密钥失效、参数错误或上下文过长会暂停。房主可手动重试或切换为规则 AI。</p>
   <p>模型收到本手已记录的全部公开行动。旧版缺失的行动会标记为不完整。复盘和导出中的 AI 行动说明来自策略标签摘要，仅供练习参考。</p>
  </div>
 </dialog>

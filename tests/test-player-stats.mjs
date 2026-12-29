@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createRoom,transition,project,syncNames,tick} from '../lib/poker-room.js';
+import {assignGuest,createRoom,transition,project,syncNames,tick} from '../lib/poker-room.js';
 import {cleanName,cleanText,bookmarkSnapshot} from '../lib/player-tools.js';
 import {legacyStats,roomStats} from '../lib/player-stats.js';
 import {resultsFor,ledgerRows} from '../public/poker/summary.js';
@@ -23,7 +23,7 @@ const room=createRoom('a','相同',{humanSeats:2,aiStyles:[],blind:'2/5',initial
 assert.equal(room.config.extra,undefined);
 const move=(type,extra={},who='a')=>transition(room,who,'a',{type,...extra});
 const view=who=>project(room,who,'ROOM',1,'a');
-move('join',{name:'相同'},'b');
+assignGuest(room,'a','a',{user:'b',name:'相同'});
 for(let n=1;n<=110;n++){
  if(n===2)syncNames(room,[{user_id:'a',nickname:'新名字'}]);
  move('deal');

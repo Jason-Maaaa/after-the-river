@@ -1,0 +1,101 @@
+.career-link{display:flex;width:100%;justify-content:flex-start;align-items:center;text-align:left;gap:12px;padding:12px 14px;color:var(--gold);margin-top:12px;background:#182823;border:1px solid #405249}
+.career-link .icon{width:23px;height:23px;flex:none}
+.career-link small{display:block;color:var(--sub);font-size:.875rem;line-height:1.45;white-space:normal;font-weight:400;margin-top:3px}
+.career-link:after{content:'›';margin-left:auto;font-size:1.4rem;font-weight:400}
+#careerDialog{width:min(850px,95vw);max-height:90dvh}
+#careerDialog button{min-height:44px;white-space:normal}
+#careerDialog .dialog-head{gap:6px;flex-wrap:wrap}
+#careerTitle{margin-right:auto}
+#careerDialog .dialog-head .quiet{padding-inline:10px}
+#careerDialog :is(button,select):focus-visible,.career-link:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#careerStatus:not(:empty){padding:10px 22px;color:var(--gold);background:var(--field);font-size:.9rem}
+.career-toolbar,.career-row,.career-name,#careerDialog li{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.career-toolbar{padding:16px 22px;border-bottom:1px solid var(--line)}
+.career-toolbar small,.career-log small{display:block;margin-top:4px}
+.career-toolbar button{flex:none;color:var(--gold)}
+.career-layout{display:grid;grid-template-columns:182px minmax(0,1fr)}
+.career-layout nav{background:#12201b;padding:16px 12px;display:grid;gap:5px;align-content:start}
+.career-layout nav button{width:100%;padding-inline:10px;text-align:left;justify-content:space-between;border:1px solid transparent;background:transparent;font-weight:500}
+.career-layout nav button[aria-pressed=true]{color:var(--gold);border-color:#766746;background:#293028}
+.career-layout nav button:hover{background:#22332d}
+.career-page{min-width:0;padding:22px 24px 26px;animation:career-in .22s cubic-bezier(.2,.85,.4,1)}
+.career-select{display:none}
+.career-name{justify-content:flex-start;gap:16px}
+.career-name>span{color:var(--gold);border:1px solid #89734b;box-shadow:inset 0 0 0 4px #12201b,inset 0 0 0 5px #645b42;border-radius:50%;background:#1b3028;font:600 .85rem var(--mono);letter-spacing:.03em;display:grid;place-items:center;width:66px;aspect-ratio:1;flex:none}
+.career-page h3,.career-page h4{margin:0;font-size:1.05rem;color:var(--text);font-weight:600;line-height:1.4}
+.career-name h3{font-size:clamp(1.18rem,3vw,1.42rem)}
+#careerDialog small{font-size:.875rem;color:var(--muted);font-weight:400}
+.career-page p{color:var(--sub);max-width:65ch;font-size:.9rem;line-height:1.65;margin:7px 0 10px}
+.career-name p{margin:4px 0 0}
+.career-page dl{display:flex;gap:18px;flex-wrap:wrap;padding:14px 0;margin:0;border-bottom:1px solid var(--line)}
+.career-page dl>div{flex:1 1 110px}
+.career-page dt{font-size:.875rem;color:var(--muted)}
+.career-page dd{margin:5px 0 0;font:600 1.15rem var(--mono);color:var(--gold)}
+.career-page .career-stats{margin-top:6px}
+.career-page .account-tabs{margin:8px 0 16px}
+.career-page .account-tabs button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+.career-row{flex-wrap:wrap;align-items:center;margin:14px 0}
+.career-row label{flex:1 1 160px;min-width:0;color:var(--sub);font-size:.9rem}
+.career-row select{width:100%;max-width:100%;display:block;margin-top:5px}
+.career-row label+button{align-self:flex-end}
+.career-group{border-bottom:1px solid var(--line);padding:16px 0 10px}
+.career-group h4{font-size:.95rem}
+.career-group h4 small{margin-left:8px}
+.career-page ul{list-style:none;margin:0;padding:0}
+#careerDialog li{border-top:1px solid var(--line);padding:10px 0;font-size:.9rem;line-height:1.5;flex-wrap:wrap}
+#careerDialog li b{color:var(--gold);font-weight:500}
+.career-page summary{min-height:44px;padding-block:12px;color:var(--sub);cursor:pointer;font-size:.9rem}
+.career-empty,.career-confirm{background:#101b18;border-radius:12px;padding:14px;margin-top:14px;font-size:.92rem;color:var(--sub);line-height:1.65}
+.career-confirm button{margin:6px 0}
+.career-page .career-fine{font-size:.875rem;color:var(--muted);margin-top:14px}
+.career-clear{color:var(--sub)}
+.career-load{min-height:250px;color:var(--sub);padding:24px;animation:career-pulse 1.5s ease-in-out infinite alternate}
+@keyframes career-pulse{to{opacity:.65}}
+@keyframes career-in{from{opacity:.82;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(max-width:767px){
+ .career-layout{grid-template-columns:minmax(0,1fr)}
+ .career-layout nav{display:none}
+ .career-select{display:block;font-size:.875rem;color:var(--muted);margin-bottom:16px}
+ .career-select select{display:block;width:100%;margin-top:4px}
+ .career-toolbar,.career-page{padding:14px}
+ .career-toolbar{flex-wrap:wrap;gap:8px}
+ .career-name>span{width:54px;font-size:.8rem}
+ .career-name{gap:12px}
+ .career-page dl{gap:8px}
+ .career-page dl>div{flex-basis:75px}
+ .career-page .career-values>div{flex-basis:120px}
+ .career-page dd{font-size:1rem;overflow-wrap:anywhere}
+ .career-page .account-tabs{gap:12px}
+ #careerStatus:not(:empty){padding-inline:14px}
+ #careerDialog li{gap:4px 10px}
+}
+@media(prefers-reduced-motion:reduce){.career-page,.career-load{animation:none}}
+.review-evidence{border-left:2px solid var(--line);padding-left:12px;margin:-6px 0 16px;font-size:.875rem;color:var(--sub)}
+.review-evidence summary{color:var(--gold);cursor:pointer;min-height:44px;padding:11px 0}
+.review-evidence small{display:block;font-size:.875rem;padding-bottom:8px}
+.review-evidence ul{padding-left:1rem;line-height:1.8}
+.career-private{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 14px}
+.career-private span{font-size:.875rem;color:var(--gold);font-variant-numeric:tabular-nums}
+.career-page .career-progress{color:var(--gold);font-size:.875rem}
+.career-practice{border-block:1px solid var(--line);margin:16px 0}
+.career-page .career-practice>summary{color:var(--gold);font-weight:600}
+.career-name>div{min-width:0}
+.career-name h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;overflow-wrap:anywhere}
+.career-name small{white-space:normal}
+.career-streets>div{display:grid;grid-template-columns:5.5rem minmax(0,1fr) 4.5rem;align-items:center;gap:8px;font-size:.875rem;margin-bottom:6px}
+.career-streets meter{width:100%;height:12px;min-width:0}
+.career-streets meter::-webkit-meter-bar{background:var(--line);border:0}
+.career-streets meter::-webkit-meter-optimum-value{background:var(--gold)}
+.career-streets b{text-align:right;font-family:var(--mono);overflow-wrap:anywhere}
+.career-tracks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:16px}
+#careerDialog .career-tracks button{min-width:0;padding:8px 4px;display:grid;place-items:center;gap:2px;font-size:.9rem;line-height:1.4;background:var(--field);border:1px solid var(--line);color:var(--sub)}
+#careerDialog .career-tracks button[aria-pressed=true]{background:#2b3025;border-color:#997b46;color:var(--gold)}
+#careerDialog .career-tracks button:hover{border-color:var(--gold)}
+#careerDialog .career-tracks button[aria-pressed=true] small{color:var(--gold)}
+#careerDialog .career-tracks small{font:500 .85rem var(--mono)}
+.career-tracks b{font-weight:550;overflow-wrap:anywhere}
+@media(max-width:670px){
+ .career-tracks{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #careerDialog .career-tracks button{grid-column:span 2;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+ #careerDialog .career-tracks button:nth-child(n+4){grid-column:span 3}
+}

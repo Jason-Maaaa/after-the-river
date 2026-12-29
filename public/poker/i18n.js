@@ -51,6 +51,7 @@ export function decisionText(value){
 // The saved log is a string snapshot. Match only engine event patterns and known player prefixes.
 export function handLog(line,players){
  if(locale!=='en')return line;
+ if(line==='第一副公共牌'||line==='第二副公共牌')return ui(line);
  const list=players.map(p=>p.name).filter(Boolean).sort((a,b)=>b.length-a.length);
  const player=list.find(n=>line.startsWith(n));
  const name=n=>n==='空位'?'Empty seat':n;
