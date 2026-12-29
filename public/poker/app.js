@@ -245,6 +245,10 @@ async function post(body){
   room=x;activeCode=x.code;lastSignal=Date.now();clockOffset=x.serverNow-lastSignal;
   if(body.type==='resume_rules'||body.type==='ai_mode')notice(ui("全桌 AI 已切换至 ")+roomModelLabel(x));
   else if(body.type==='auto_show')notice(x.autoShow?ui("已开启本桌自动亮牌"):ui("已关闭本桌自动亮牌"));
+  else if(body.type==='join'&&body.preferredSeat!==undefined&&!x.spectating)
+   notice(ui("已选座位")+' · '+seatLabel(body.preferredSeat+1));
+  else if(body.type==='join'&&!x.spectating&&!x.state.handNo&&!x.seats[x.viewer].benched&&!x.seats[x.viewer].standing)
+   notice(ui("已入座")+' · '+seatLabel(x.viewer+1));
   else if(body.type==='time_card')notice(ui("已加时 30 秒，单独扣除 10 码"));
   else if(body.type==='blinds')notice(x.state.handNo?ui("新盲注已安排，下一手生效"):ui("盲注已更新"));
   else if(body.type==='rebuy'){
@@ -259,6 +263,7 @@ async function post(body){
   notice(e.message);
   if(closingFromLobby&&signedIn)await loadRooms(true);
   else if(activeCode)await refresh();
+  else if(body.type==='join'&&body.preferredSeat!==undefined&&$('chooseSeat'))await showSeatOptions();
  }finally{
   busy=false;aiThinking=false;$('endRoom').disabled=false;$('reset').disabled=false;
   renderRoomModel();renderReveal();renderTournament();renderActions();
@@ -625,12 +630,16 @@ function lobby(){
    </section>
    <div class="lobby-side" id="myRooms">
     <section class="panel join-panel">
-     <h2>${icon('people')}${ui("加入房间")}</h2>
+     <div class="section-heading">
+      <h2>${icon('people')}${ui("加入房间")}</h2>
+      <button id="chooseSeat" class="quiet" aria-expanded="false" aria-controls="seatOptions">${ui("选座入房")}</button>
+     </div>
      <div class="join-row">
       <input id="joinCode" aria-label="${ui("房间码")}" maxlength="256" placeholder="${ui("房间码或邀请链接")}" autocomplete="off" spellcheck="false" autocapitalize="characters">
       <button id="join">${ui("进入房间")}</button>
      </div>
-     <p>${ui("新朋友进房先旁观，房主安排后入座。")}</p>
+     <div id="seatOptions" aria-live="polite" hidden></div>
+     <p>${ui("默认自动入座，首次拿牌前可点空位换座。中途加入从下一手开始，满座或锦标赛已开赛时可旁观。")}</p>
     </section>
     <div id="lobbyChat"><button id="restoreChat" class="quiet" hidden>${ui("展开公共聊天")}</button></div>
     <section class="panel recent">
@@ -708,22 +717,51 @@ function lobby(){
   $('join').focus({preventScroll:true});
  }
 
- $('join').onclick=()=>{
-  const raw=$('joinCode').value.trim();
-  let code=raw.toUpperCase();
-  if(raw.includes('#')){
-   try{
-    const link=new URL(raw,location.href);
-    if(link.origin===location.origin&&['/poker/','/poker/index.html'].includes(link.pathname)&&/^#join=/i.test(link.hash))
-     code=link.hash.slice(6).toUpperCase();
-   }catch{code='';}
-  }
-  if(!/^[A-Z2-9]{10}$/.test(code)){notice(ui("请输入 10 位有效房间码"));$('joinCode').focus();return;}
-  post({type:'join',code});
+ $('join').onclick=()=>{const code=joinCode();if(code)post({type:'join',code});};
+ $('chooseSeat').onclick=showSeatOptions;
+ $('joinCode').oninput=()=>{
+  $('seatOptions').hidden=true;
+  $('chooseSeat').setAttribute('aria-expanded','false');
  };
  $('joinCode').onkeydown=e=>{if(e.key==='Enter')$('join').click();};
  renderRoomList();
  if(profile){$('restoreChat').onclick=()=>{chatCollapsed=false;dockChat();};dockChat();}
+}
+function joinCode(){
+ const raw=$('joinCode').value.trim();
+ let code=raw.toUpperCase();
+ if(raw.includes('#')){
+  try{
+   const link=new URL(raw,location.href);
+   if(link.origin===location.origin&&['/poker/','/poker/index.html'].includes(link.pathname)&&/^#join=/i.test(link.hash))
+    code=link.hash.slice(6).toUpperCase();
+  }catch{code='';}
+ }
+ if(/^[A-Z2-9]{10}$/.test(code))return code;
+ notice(ui("请输入 10 位有效房间码"));$('joinCode').focus();
+}
+async function showSeatOptions(){
+ const code=joinCode();if(!code)return;
+ const btn=$('chooseSeat'),panel=$('seatOptions'),field=$('joinCode'),raw=field.value;
+ btn.disabled=true;btn.setAttribute('aria-expanded','true');
+ panel.hidden=false;panel.textContent=ui("正在读取空位…");
+ try{
+  const x=await api('POST',{type:'seat_options',code,requestId:crypto.randomUUID()});
+  if(field.value!==raw||panel.hidden||activeCode)return;
+  if(!x.openSeats.length){
+   panel.textContent=x.locked?ui("锦标赛已开赛，只能旁观。"):x.aiPending?ui("AI 行动结束后可选座"):ui("暂无可选空位，可直接进入房间。");
+   return;
+  }
+  panel.innerHTML='<p>'+ui("点选空位后进入房间")+'</p>'+x.openSeats.map(i=>
+   `<button class="quiet" data-choice="${i}">${seatLabel(i+1)}</button>`).join('');
+  panel.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{
+   if(field.value===raw&&!panel.hidden)post({type:'join',code,preferredSeat:Number(b.dataset.choice)});
+  });
+ }catch(e){panel.textContent=e.message;}
+ finally{
+  btn.disabled=false;
+  if(!panel.hidden&&!activeCode&&panel.isConnected)panel.scrollIntoView({block:'nearest'});
+ }
 }
 function seatName(name,mine){return mine&&name==='我'?ui("你"):esc(name)+(mine?ui(" · 你"):'');}
 function renderSeats(){
@@ -806,7 +844,7 @@ function renderReveal(){
 }
 function seatHTML(p,i){
  const s=room.state,seat=room.seats[i],mine=i===room.viewer;
- if(!seat.occupied)return `<div class="vacant"><span>${seatLabel(i+1)}</span><strong>${esc(seat.pendingName||ui("空位"))}</strong>${seat.pendingName?ui("下手入座"):''}</div>`;
+ if(!seat.occupied)return `<div class="vacant"><span>${seatLabel(i+1)}${room.pendingSeat===i?ui(" · 你"):''}</span><strong>${esc(seat.pendingName||ui("空位"))}</strong>${seat.pendingName?ui("下手入座"):''}</div>`;
  const name=seatName(seat.kind==='dot'?ui(p.name):p.name,mine);
  const role=seat.position&&seat.position!=='seat-relative'?seat.position:'';
  const live=s.status==='playing',last=s.publicActions?.findLast(a=>a.seat===i);
@@ -962,7 +1000,10 @@ function render(forceActions=false){
  $('standBtn').classList.toggle('back-seat',standing);
  $('awayNote').hidden=room.archived||!room.spectating&&!self.benched&&!standing&&!(self.sittingOut&&s.status==='playing');
  $('awayNote').textContent=room.spectating?
-  room.pendingSeat>=0?ui("房主已安排入座，下一手开始时加入。"):room.tournament&&s.handNo?ui("锦标赛已开赛，只能旁观。"):room.seats.some(x=>x.kind==='human'&&!x.occupied&&!x.pendingName)?ui("旁观中 · 等待房主安排入座。"):ui("旁观中 · 暂无空闲真人席。"):
+  room.pendingSeat>=0?seatLabel(room.pendingSeat+1)+' · '+ui("已留座，下一手自动加入。"):
+  room.tournament&&s.handNo?ui("锦标赛已开赛，只能旁观。"):
+  room.seatHeld?ui("房主取消了留座，你可以继续旁观。"):
+  room.seats.some(x=>x.kind==='human'&&!x.occupied&&!x.pendingName)?ui("正在安排座位，本手先旁观。"):ui("旁观中 · 暂无空闲真人席。"):
   self.benched?ui("房主已安排你暂停参局，座位和筹码保留。"):standing?
   ui("暂离中 · 座位已保留。")+(room.tournament?ui("锦标赛继续扣盲，回座后恢复手动操作。"):ui("后续发牌将跳过你，点击「回座」恢复。")):
   ui("你已在线，本手旁观，从下一手恢复入局。");
@@ -981,11 +1022,18 @@ function render(forceActions=false){
  $('opponent').dataset.count=s.players.length-Number(!room.spectating);
  $('opponent').innerHTML=s.players.map((p,i)=>{
   if(i===room.viewer)return '';
-  const seat=room.seats[i],tag=s.handNo&&seat.occupied&&s.status!=='cancelled'?'button':'div';
+  const seat=room.seats[i];
+  if(!room.archived&&room.openSeats?.includes(i)){
+   return `<button class="other-seat seat pick-seat" data-pick-seat="${i}"><span>${seatLabel(i+1)}</span><strong>${ui("坐这里")}</strong></button>`;
+  }
+  const tag=s.handNo&&seat.occupied&&s.status!=='cancelled'?'button':'div';
   const attr=tag==='button'?`data-seat-open="${i}" aria-label="${ui("行动记录")} · ${esc(p.name)}"`:'';
   return `<${tag} ${attr} class="other-seat seat ${s.turn===i?'current':''} ${p.folded&&s.status==='playing'?'folded':''}">${seatHTML(p,i)}</${tag}>`;
  }).join('');
  $('opponent').querySelectorAll('[data-seat-open]').forEach(b=>b.onclick=()=>openTimeline(Number(b.dataset.seatOpen)));
+ $('opponent').querySelectorAll('[data-pick-seat]').forEach(b=>b.onclick=()=>post({
+  type:'join',code:room.code,preferredSeat:Number(b.dataset.pickSeat)
+ }));
  $('hero').classList.toggle('current',s.turn===room.viewer&&s.status==='playing');
  $('hero').hidden=room.spectating;
  $('hero').innerHTML=room.spectating?'':seatHTML(s.players[room.viewer],room.viewer);
@@ -1023,7 +1071,7 @@ function renderBetweenHands(el){
  const {code,version,state,viewer,seats,tournament,initialStack}=room;
  const live=room.readyCount;
  const message=live<2?(tournament?.status==='complete'?ui("本场已结束，可返回大厅开新桌。"):ui("至少两席在线且有筹码才能发牌，请等待回桌或补码。")):
-  !(room.canDeal??room.isOwner)?ui("等待房主开始下一手"):'';
+  !(room.canDeal??room.isOwner)?ui("等待房主发牌"):'';
  const main=message?`<span class="turn-message">${message}</span>`:
   `<button id="deal" class="primary">${state.handNo?ui("开始下一手"):tournament?ui("发牌开赛"):ui("发牌，开始练习")}</button>`;
  const buttons=seats.map((seat,i)=>seat.canRebuy?

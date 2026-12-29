@@ -20,6 +20,9 @@
 #game .seat-bet:empty{display:none}
 #game .other-seat{display:block;min-height:0;height:auto;font-weight:400;text-align:left;letter-spacing:0}
 #game button.other-seat:hover{background:#183a30;border-color:#829b87}
+#game .other-seat.pick-seat{display:flex;flex-wrap:wrap;justify-content:center;min-height:58px;gap:6px;align-content:center;text-align:center;color:var(--gold);border:1px dashed #b39760;background:#172f27}
+#game .pick-seat span{font-size:.875rem;color:var(--sub)}
+#game .pick-seat strong{font-size:.9375rem}
 #game .seat.current{background:#1c372a;border-color:var(--gold)}
 #game .other-seat.current .seat-bet,#game .dealer{color:var(--gold)}
 #game .role{font-size:.75rem}

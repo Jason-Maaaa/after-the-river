@@ -11,7 +11,7 @@ import {writeRoom} from '../../write-room';
 import {loadRoster} from '../../../lib/agent-roster.js';
 import {eligibleCareer,attachCareer,attachRoster} from '../../../lib/agent-memory.js';
 import {loadBook} from '../../../lib/agent-book.js';
-import {botFinal,nextStrategyMode,createRoom,project,assignGuest,transition,syncNames,indexFor,advanceClock,OFFLINE_MS,canDeal} from '../../../lib/poker-room.js';
+import {botFinal,nextStrategyMode,createRoom,project,assignGuest,autoSeatGuest,seatChoices,chooseSeat,transition,syncNames,indexFor,advanceClock,OFFLINE_MS,canDeal} from '../../../lib/poker-room.js';
 const response=(x:unknown,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store'}});
 async function code(owner:string,requestId:string){const a=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner+':'+requestId))).slice(0,10);return [...a].map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('');}
 export async function GET(req:Request){const actor=await player(req);if(actor instanceof Response)return actor;try{const db=getDb(),c=new URL(req.url).searchParams.get('code');if(!c){const list:any[]=(await env.DB!.prepare(VISIBLE_ROOMS_SQL).bind(actor.id,actor.id).all()).results||[];return response({
@@ -57,31 +57,62 @@ if(a.type==='close'){
  if(row.owner!==actor.id)return response({error:'只有房主可以结束牌桌'},403);
  if(room.closedAt)return response(project(room,actor.id,row.code,row.version,row.owner));
 }
-const viewer=indexFor(room,actor.id);
-if(viewer<0&&!['join','sync','heartbeat'].includes(a.type))return response({error:'旁观者不能操作牌桌'},403);
+const visitor=indexFor(room,actor.id)<0;
+if(visitor&&!['join','sync','heartbeat','seat_options'].includes(a.type))return response({error:'旁观者不能操作牌桌'},403);
 const archived=await isRoomArchived(env.DB!,row);
-if(viewer<0){
- const db=env.DB!,now=Date.now();
+if(archived&&(a.type==='join'||a.type==='seat_options'))return response({error:'牌桌已只读归档，仍可查看复盘',archived:true},409);
+if(a.type==='seat_options'){
+ // A code lookup does not enter the room, register presence or expose players or cards.
+ return response({code:row.code,openSeats:seatChoices(room,actor.id),aiPending:!!room.aiPending,
+  locked:!!room.tournament&&room.state.handNo>0,handNo:room.state.handNo});
+}
+const guestProfile={user:actor.id,name:actor.profile!.nickname};
+if(a.type==='join'&&a.preferredSeat!==undefined&&!room.processed.includes(key)){
+ if(chooseSeat(room,guestProfile,a.preferredSeat)){
+  room.processed=[...room.processed,key].slice(-600);
+  if(!await writeRoom(row,room))return response({error:'牌桌已更新，请重新选座',conflict:true},409);
+  row.version++;
+ }
+}
+// Remember admission even for a direct seat pick. A pre-start player who
+// sits out when a tournament starts may still watch it afterwards.
+if(visitor){
+ const storage=env.DB!,now=Date.now();
  if(a.type==='join'){
-  if(archived)return response({error:'牌桌已只读归档，仍可查看复盘',archived:true},409);
-  const joined=await db.prepare(`INSERT INTO poker_presence(code,user_id,seen_at,guest_token)
+  const joined=await storage.prepare(`INSERT INTO poker_presence(code,user_id,seen_at,guest_token)
    SELECT code,?,?,? FROM poker_rooms WHERE code=? AND json_extract(payload,'$.closedAt') IS NULL
    ON CONFLICT(code,user_id) DO UPDATE SET seen_at=MAX(seen_at,excluded.seen_at),guest_token=COALESCE(guest_token,excluded.guest_token)`)
    .bind(actor.id,now,crypto.randomUUID(),row.code).run();
   if(!joined.meta.changes)return response({error:'牌桌已结束'},409);
  }else{
-  const guest=await db.prepare('SELECT seen_at FROM poker_presence WHERE code=? AND user_id=? AND guest_token IS NOT NULL')
+  const guest=await storage.prepare('SELECT seen_at FROM poker_presence WHERE code=? AND user_id=? AND guest_token IS NOT NULL')
    .bind(row.code,actor.id).first<{seen_at:number}>();
   if(!guest)return response({error:'请先加入房间'},403);
-  if(!archived&&now-guest.seen_at>=4000)await db.prepare('UPDATE poker_presence SET seen_at=MAX(seen_at,?) WHERE code=? AND user_id=?').bind(now,row.code,actor.id).run();
+  if(!archived&&now-guest.seen_at>=4000)await storage.prepare('UPDATE poker_presence SET seen_at=MAX(seen_at,?) WHERE code=? AND user_id=?').bind(now,row.code,actor.id).run();
  }
  if(a.type==='heartbeat')return response({ok:true});
- return response({...project(room,actor.id,row.code,row.version,row.owner,false,[],true),archived});
+ // A concurrent join or deal may have taken the seat. Re-evaluate the latest
+ // room on conflict. Spectator sync retries after an in-flight model request.
+ let current=row,table=room,readOnly=archived;
+ for(let n=0;n<4&&!readOnly;n++){
+  if(!autoSeatGuest(table,guestProfile))break;
+  if(await writeRoom(current,table)){
+   current={...current,version:current.version+1};
+   break;
+  }
+  const latest=await db.select().from(pokerRooms).where(eq(pokerRooms.code,row.code)).get();
+  if(!latest)throw Error();
+  current=latest;table=JSON.parse(latest.payload);
+  readOnly=await isRoomArchived(storage,current);
+  if(readOnly&&a.type==='join')return response({error:'牌桌已只读归档，仍可查看复盘',archived:true},409);
+ }
+ return response({...project(table,actor.id,current.code,current.version,current.owner,false,[],true),archived:readOnly});
 }
 if(archived){
  if(a.type==='sync')return response({...project(room,actor.id,row.code,row.version,row.owner),archived:true});
  return response({error:'牌桌已只读归档，仍可查看复盘',archived:true},409);
 }
+const viewer=indexFor(room,actor.id);
 const {offline:disconnected,auto,standing,guests,offlineCheck}=await presence(row.code,actor.id,room);
 if(a.type==='heartbeat')return response({ok:true});
 if(a.type==='stand'){
@@ -95,6 +126,7 @@ if(a.type==='stand'){
  if(!a.enabled&&standing.includes(viewer))standing.splice(standing.indexOf(viewer),1);
 }
 const standingIds=standing.map(i=>room.seats[i].user);
+const hostOffline=disconnected.includes(indexFor(room,row.owner));
 const offline=[...new Set([...disconnected,...standing])];
 if(standing.includes(viewer)&&['time_card','action','auto'].includes(a.type))return response({error:'请先回座'},409);
 const view=(r:any,v:number)=>{
@@ -105,6 +137,10 @@ const view=(r:any,v:number)=>{
   autoCheckFold:r.state.status==='playing'&&r.state.handNo===room.state.handNo&&auto.includes(viewer)&&!r.state.players[viewer]?.folded});
 };
 if(a.type==='join'||room.processed.includes(key))return view(room,row.version);
+// A guest may have arrived during the last AI turn and not yet polled again.
+if(a.type==='deal'&&canDeal(room,actor.id,row.owner,offline)&&room.state.status==='complete'){
+ for(const guest of guests)autoSeatGuest(room,guest);
+}
 // Book data is bound only to a solo room. Do not fetch it on idle polling.
 const needsBook=eligibleCareer(room)&&(a.type==='deal'||room.study&&room.state.status==='playing'&&
  (!['sync','auto','stand'].includes(a.type)||offline.includes(0)||auto.includes(0)||room.clock?.until<=Date.now()));
@@ -147,7 +183,7 @@ if(a.type==='auto'){
  if(!a.enabled&&auto.includes(viewer))auto.splice(auto.indexOf(viewer),1);
 }
 if(['sync','auto','stand'].includes(a.type)||a.type==='ai_tick'&&actor.id===row.owner&&botFinal(room)){
- if(!advanceClock(room,offline,Date.now(),auto,standing,disconnected.includes(0)))return view(room,row.version);
+ if(!advanceClock(room,offline,Date.now(),auto,standing,hostOffline))return view(room,row.version);
  if(await writeRoom(row,room,checks(room),standingIds,[],offlineCheck))return view(room,row.version+1);
  const current=await db.select().from(pokerRooms).where(eq(pokerRooms.code,row.code)).get();
  if(!current)throw Error();
@@ -175,7 +211,7 @@ if(reseat&&room.state.status==='playing')return response({error:'玩家已自行
 const next=a.type==='seat_guest'?assignGuest(room,actor.id,row.owner,guests.find(g=>g.ticket===a.ticket)):
  transition(room,actor.id,row.owner,a,offline);
 if(a.type==='deal')auto.length=0;
-if(a.type!=='close')advanceClock(next,offline,Date.now(),auto,standing,disconnected.includes(0));
+if(a.type!=='close')advanceClock(next,offline,Date.now(),auto,standing,hostOffline);
 next.processed=[...next.processed,key].slice(-600);
 const reset=standing.filter(i=>reseat&&i===a.seat||!next.seats[i].user);
 const returning=standingIds.filter((_,i)=>reset.includes(standing[i]));
@@ -187,6 +223,6 @@ for(const i of reset){
 return view(next,row.version+1);
 }catch(e){
  const message=(e as Error).message;
- return response({error:['当前不能调整亮牌设置','本手亮牌已结束','当前不能亮牌','当前不能调整自动发牌','当前无法快速完赛','自动发牌条件已变化','本手投票已结束','不能提交此选票','附加玩法配置无效','仅房主可以管理座位','暂时无法调整座位','锦标赛已锁定席位','请重新选择在线旁观者','没有空闲真人席','无效的真人席','请先回座','未知请求','本次行动已结束','每次行动限用一张加时卡','参局底牌不完整，请房主结束牌桌退回投入','使用后至少需保留 1 码','盲注无效','大盲不能超过初始码量','当前无法调盲','锦标赛只能选择已有级别','至少两席在线且有筹码才能发牌','牌局已变化或本次行动已结束'].includes(message)?message:'操作未完成，请重新读取并检查行动是否合法'},400);
+ return response({error:['请选择空闲真人席','AI 行动结束后可选座','当前座位已锁定','座位已被占用，请重新选择','当前不能调整亮牌设置','本手亮牌已结束','当前不能亮牌','当前不能调整自动发牌','当前无法快速完赛','自动发牌条件已变化','本手投票已结束','不能提交此选票','附加玩法配置无效','仅房主可以管理座位','暂时无法调整座位','锦标赛已锁定席位','请重新选择在线旁观者','没有空闲真人席','无效的真人席','请先回座','未知请求','本次行动已结束','每次行动限用一张加时卡','参局底牌不完整，请房主结束牌桌退回投入','使用后至少需保留 1 码','盲注无效','大盲不能超过初始码量','当前无法调盲','锦标赛只能选择已有级别','至少两席在线且有筹码才能发牌','牌局已变化或本次行动已结束'].includes(message)?message:'操作未完成，请重新读取并检查行动是否合法'},400);
 }
 }

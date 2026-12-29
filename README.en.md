@@ -72,6 +72,7 @@ Open the [local practice room](http://127.0.0.1:5173/poker/), select **EN** in t
 | Add one starting stack between hands. Rebuys are counted per seat. | No rebuys. Lose your stack and you’re out. Last player wins. |
 
 - **Mix playing styles.** Give each bot its own [style](lib/poker-styles.js). Try a tight-aggressive player, a loose-aggressive player and an opponent who puts pressure on you with big bets at the same table.
+- **Play with friends.** Include the host in the human seat count. Enter for automatic seating or use **Pick seat** after typing the room code. Everyone can use **Sit here** to move to an open human seat until they receive their first cards. Mid-game arrivals join on the next deal. Full tables and tournaments already underway allow spectators. Players who sit out or disconnect keep their seats.
 - **Choose a format.** Practice tables support Squid and Mushroom side games. After an all-in, a second board requires a majority of the humans still contesting the pot.
 - **Set your pace.** Each turn lasts 30 seconds. Use one time card per turn to add 30 seconds for 10 chips, tracked separately. You can preset check/fold or sit out. The host can opt into free local bots if they disconnect.
 - **Chat across tables.** The lobby and tables share one public channel with the latest 100 messages. Expand it, minimize it or withdraw your own messages.

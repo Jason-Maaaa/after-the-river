@@ -5,6 +5,7 @@ import path from 'node:path';
 import {Miniflare} from 'miniflare';
 import {randomUUID} from 'node:crypto';
 const root=path.resolve('dist/server'),requests=[];
+let holdReply;
 const mf=new Miniflare({
  host:'127.0.0.1',port:0,modulesRoot:root,
  modules:['index.js',...fs.readdirSync(root,{recursive:true}).filter(f=>f.endsWith('.js')&&f!=='index.js')]
@@ -17,6 +18,7 @@ const mf=new Miniflare({
   assert.equal(body.model,'deepseek-flash');
   assert.ok(v.analysis?.equity&&v.analysis.options.length);
   requests.push(v);
+  if(holdReply)await holdReply;
   const reply=v.style==='loose'&&v.opponents.length===2&&v.legal.fold?{type:'fold'}:v.legal.check?{type:'check',goal:'control'}:{type:'call',amount:v.legal.callAmount,goal:'realize'};
   return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(reply)}}]});
  }
@@ -193,9 +195,11 @@ try{
 
  // Two signed-in humans plus a bot. The last human action arrives from the guest.
  let group=await create({humanSeats:2,aiStyles:['aggro']});
- await table({type:'join',code:group.code},'b');
+ const seated=await table({type:'join',code:group.code,seat:0,user:'spoof',name:'spoof'},'b');
+ assert.equal(seated.viewer,1);
+ assert.equal(seated.seats[1].name,'Testerb');
  group=await next(group,'sync');
- group=await next(group,'seat_guest',{ticket:group.guests[0].ticket});
+ assert.equal(group.guests.length,0);assert.equal(group.readyCount,3);
  group=await next(group,'deal');
  assert.equal(group.state.turn,0);
  group=await fold(group);
@@ -280,9 +284,9 @@ try{
  for(const row of raw.results)assert.doesNotMatch(row.data,/Tester|mock-|hole|deck|publicActions|PRIVATE|roomCode|receipt/);
  // This fixture uses only the worker's local D1 database and intercepted network.
  let co=await create({humanSeats:2,aiStyles:['balanced'],mode:'tournament'});
- await table({type:'join',code:co.code},'b');
+ assert.equal((await table({type:'join',code:co.code},'b')).viewer,1);
  co=await next(co,'sync');
- co=await next(co,'seat_guest',{ticket:co.guests[0].ticket});
+ assert.equal(co.guests.length,0);
  const command=(type,extra={})=>({type,code:co.code,version:co.version,handNo:co.state.handNo,street:co.state.street,...extra});
  await api('b','/api/poker',{...command('offline_cover',{enabled:true}),requestId:randomUUID()},400);
  co=await next(co,'offline_cover',{enabled:true});
@@ -304,5 +308,120 @@ try{
  co=await next(co,'sync');assert.ok(co.covering&&co.isOwner);
  await next(co,'close');
  console.log('Worker passed one time card per turn, consent, host absence, free takeover and reconnect.');
+ for(const u of ['c','d']){
+  tags[u]=(await api(u,'/api/players')).tag;await api(u,'/api/players',{type:'register',nickname:'Tester'+u});
+ }
+ const enter=(r,u)=>table({type:'join',code:r.code},u);
+ const poll=(r,u='a')=>table({type:'sync',code:r.code},u);
+ const friends=()=>create({humanSeats:3,aiStyles:[],aiProvider:'rules',initialStack:3456});
+ // A seat lookup reveals no names, does not reserve, and grants no access.
+ let pickRoom=await friends();
+ const lookup=await table({type:'seat_options',code:pickRoom.code},'c');
+ assert.deepEqual(lookup.openSeats,[1,2]);
+ assert.deepEqual(Object.keys(lookup).sort(),['aiPending','code','handNo','locked','openSeats']);
+ assert.equal((await poll(pickRoom)).guests.length,0);
+ await api('c','/api/poker',{type:'sync',code:pickRoom.code,requestId:randomUUID()},403);
+ const pick=(u,preferredSeat,expected=200,requestId=randomUUID())=>api(u,'/api/poker',
+  {type:'join',code:pickRoom.code,preferredSeat,requestId},expected);
+ const originalRequest=randomUUID();
+ pickRoom=await pick('a',2,200,originalRequest);
+ assert.ok(pickRoom.isOwner&&pickRoom.viewer===2);
+ assert.deepEqual(pickRoom.openSeats,[0,1]);
+ assert.equal((await pick('b',0)).viewer,0);
+ const back=await pick('a',1);
+ assert.equal(back.viewer,1);
+ assert.equal((await pick('a',2,200,originalRequest)).viewer,1);
+ await pick('c',0,400);
+ pickRoom=await next(await poll(pickRoom),'deal');
+ assert.deepEqual(pickRoom.openSeats,[]);
+ await pick('b',2,400);
+ assert.equal((await pick('c',2)).pendingSeat,2);
+ const pickedState=await poll(pickRoom);
+ assert.deepEqual(pickedState.state,pickRoom.state);
+ assert.equal(pickedState.deadline,pickRoom.deadline);
+ await next(pickedState,'close');
+ pickRoom=await friends();
+ const race=await Promise.all(['b','c'].map(u=>mf.dispatchFetch(origin+'/api/poker',{method:'POST',
+  headers:{origin,'content-type':'application/json','oai-authenticated-user-id':'mock-'+u,
+   'oai-authenticated-user-email':u+'@example.test','X-Poker-Account':tags[u]},
+  body:JSON.stringify({requestId:randomUUID(),type:'join',code:pickRoom.code,preferredSeat:2})})));
+ assert.equal(race.filter(r=>r.status===200).length,1);
+ assert.ok(race.some(r=>[400,409].includes(r.status)));
+ await Promise.all(race.map(r=>r.json()));
+ pickRoom=await poll(pickRoom);
+ assert.equal(pickRoom.readyCount,2);assert.deepEqual(pickRoom.openSeats,[1]);
+ assert.equal(pickRoom.guests.length,0);
+ await next(pickRoom,'close');
+ pickRoom=await create({humanSeats:3,aiStyles:[],aiProvider:'rules',mode:'tournament'});
+ const optingOut=await pick('b',2);
+ await next(optingOut,'stand',{enabled:true},'b');
+ await enter(pickRoom,'c');
+ pickRoom=await next(await poll(pickRoom),'deal');
+ assert.equal(pickRoom.tournament.survivors,2);
+ const watching=await poll(pickRoom,'b');
+ assert.ok(watching.spectating&&!watching.openSeats.length);
+ assert.ok(watching.state.players.every(p=>!p.hole.length));
+ await next(pickRoom,'close');
+ console.log('Seat choice lookup, host relocation, atomic conflicts and first-card locks passed.');
+ // Three identities, two vacancies and a duplicate request from another tab.
+ let seats=await friends();
+ await api('c','/api/poker',{type:'sync',code:seats.code,requestId:randomUUID()},403);
+ const arrivals=await Promise.all(['b','b','c','d'].map(u=>enter(seats,u)));
+ assert.equal(arrivals[0].viewer,arrivals[1].viewer);
+ assert.deepEqual([arrivals[0].viewer,arrivals[2].viewer,arrivals[3].viewer].sort(),[-1,1,2]);
+ seats=await poll(seats);
+ assert.equal(seats.version,2);assert.equal(seats.guests.length,1);
+ assert.deepEqual(seats.state.players.map(x=>x.stack),[3456,3456,3456]);
+ assert.equal(new Set(seats.seats.map(x=>x.name)).size,3);
+ await next(seats,'close');
+ await api('c','/api/poker',{type:'join',code:seats.code,requestId:randomUUID()},409);
+ // A new spectator gets no live cards or retrospective access. The host can veto the reservation.
+ let late=await friends();
+ await enter(late,'b');late=await next(await poll(late),'deal');
+ const reservation=await enter(late,'c');
+ assert.equal(reservation.pendingSeat,2);assert.ok(reservation.spectating);
+ assert.equal(reservation.history.length,0);assert.ok(reservation.state.players.every(p=>!p.hole.length));
+ await api('c','/api/poker',{type:'action',code:late.code,requestId:randomUUID()},403);
+ const snapshot=await poll(late);
+ assert.deepEqual(snapshot.state,late.state);assert.equal(snapshot.deadline,late.deadline);
+ late=await next(snapshot,'manage_seat',{seat:2,enabled:false});
+ assert.ok((await enter(late,'c')).seatHeld);
+ assert.equal((await poll(late,'c')).pendingSeat,-1);
+ late=await poll(late);
+ late=await next(late,'seat_guest',{ticket:late.guests[0].ticket});
+ late=await fold(late);late=await next(late,'deal');
+ const promoted=await poll(late,'c');
+ assert.equal(promoted.viewer,2);assert.equal(promoted.state.players[2].hole.length,2);
+ assert.equal(promoted.history.length,0);
+ await next(late,'close');
+ const event=await deal({humanSeats:3,aiStyles:['tight'],mode:'tournament'});
+ assert.ok((await enter(event,'c')).spectating);
+ assert.equal((await poll(event)).version,event.version);
+ await next(event,'close');
+ // Do not bump the room version under a live AI lease. A subsequent sync or the deal seats the guests.
+ let busy=await deal({humanSeats:3,aiStyles:['tag']});
+ busy=await next(busy,'action',{action:{type:'call'}});
+ let release;
+ holdReply=new Promise(resolve=>release=resolve);
+ const startCalls=requests.length;
+ busy=await next(busy,'ai_tick');
+ try{
+  assert.ok(busy.aiPending);
+  for(const user of ['b','c']){
+   const wait=await enter(busy,user);
+   assert.ok(wait.spectating);assert.equal(wait.version,busy.version);
+  }
+ }finally{release();holdReply=null;}
+ for(let i=0;i<60&&busy.aiPending;i++){
+  await new Promise(resolve=>setTimeout(resolve,20));busy=await poll(busy);
+ }
+ assert.ok(!busy.aiPending);assert.equal(requests.length,startCalls+1);
+ assert.equal((await poll(busy,'b')).pendingSeat,1);
+ busy=await play(await poll(busy));
+ busy=await next(busy,'deal');
+ assert.equal(busy.seats[1].name,'Testerb');assert.equal(busy.seats[2].name,'Testerc');
+ assert.equal((await poll(busy,'c')).viewer,2);assert.equal(busy.strategyMode,'multi');
+ await next(busy,'close');
+ console.log('Automatic seats, concurrent joins, guest privacy, host control, locked tournaments and in-flight model turns passed.');
  console.log('Passed: isolated DB, model packet and call echo, owner-only review, simultaneous settlements, reset epoch, duplicate seats, separate accounts, manual and automatic training, shared policy, cross-account CAS, two humans and dot replay.');
 }finally{await mf.dispose();}

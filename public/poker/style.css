@@ -89,6 +89,10 @@ h1{font-size:clamp(2rem,3.35vw,3.125rem);line-height:1.2;margin:12px 0;letter-sp
 #joinCode::placeholder{letter-spacing:0;font-family:'PingFang SC','Microsoft YaHei',sans-serif;font-size:.9375rem}
 #join{color:var(--gold);background:#373528;border:1px solid #917849;padding-inline:24px;min-height:46px}
 #join:hover,.rebuy:hover:not(:disabled){background:#514531}
+#chooseSeat,#seatOptions button{min-height:44px}
+#seatOptions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding:12px;background:var(--field);border-radius:10px}
+#seatOptions p{flex-basis:100%;color:var(--text)}
+#seatOptions button{flex:1;min-width:50px;color:var(--gold);border-color:#8e7852}
 .recent{flex:1;display:flex;flex-direction:column}
 .recent h2{margin-bottom:12px}
 .room-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
@@ -359,6 +363,8 @@ dialog ol{padding-left:26px;color:var(--sub)}
  .help-content,#reviewContent{padding-inline:16px}
 }
 @media(max-width:420px){
+ #joinCode{letter-spacing:.02em;padding-inline:8px}
+ #join{padding-inline:10px}
  #lobby>.intro:before{background-size:auto 78%;background-position:90% center}
  #lobby>.intro:after{background:linear-gradient(90deg,var(--bg),#0e1614de 28%,transparent 59%,transparent 90%,var(--bg)),linear-gradient(0deg,var(--bg) 10%,transparent 28%,transparent 72%,var(--bg) 90%)}
  .dot-option span{width:100%}
